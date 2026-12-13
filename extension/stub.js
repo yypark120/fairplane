@@ -112,22 +112,25 @@
     const sh = pill.attachShadow({ mode: "open" });
     sh.innerHTML = `<style>
       :host{all:initial}
-      .b{--glass:rgba(252,250,245,.86);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--rule:rgba(22,19,15,.12);--sh:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 14px 34px -10px rgba(60,40,10,.38);box-shadow:var(--sh);color:var(--ink);
-        position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483646;display:flex;align-items:stretch;border-radius:999px;touch-action:none;background:linear-gradient(150deg,var(--sheen),transparent 45%),var(--glass);-webkit-backdrop-filter:blur(32px) saturate(1.9);backdrop-filter:blur(32px) saturate(1.9);border:1px solid var(--edge);box-shadow:var(--sh);color:var(--ink);
-        font:600 13px/1 "Formerly Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;animation:in .4s cubic-bezier(.22,1,.36,1)}
-      .b.dark{--glass:rgba(27,26,24,.86);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--rule:rgba(255,255,255,.12);--sh:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 14px 34px -10px rgba(0,0,0,.7)}
-      .go .t{letter-spacing:-.01em}.go svg{color:#f5a524}
+      .b{--paper:#fcfaf5;--ink:#16130f;--ink2:rgba(22,19,15,.66);--rule:rgba(22,19,15,.22);--hover:rgba(22,19,15,.06);--sh:drop-shadow(0 0 .6px rgba(60,40,10,.55)) drop-shadow(0 10px 14px rgba(60,40,10,.2));
+        position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483646;touch-action:none;color:var(--ink);filter:var(--sh);
+        font:600 13.5px/1 "Formerly Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;animation:in .4s cubic-bezier(.22,1,.36,1)}
+      .tk{display:flex;align-items:stretch;height:44px;border-radius:12px;background:var(--paper);overflow:hidden;
+        --notch:radial-gradient(circle at calc(100% - 38px) 0,transparent 5px,#000 5.5px) top/100% 51% no-repeat,radial-gradient(circle at calc(100% - 38px) 100%,transparent 5px,#000 5.5px) bottom/100% 51% no-repeat;-webkit-mask:var(--notch);mask:var(--notch)}
+      .b.dark{--paper:#24211c;--ink:#f3f0ea;--ink2:rgba(243,240,234,.72);--rule:rgba(255,255,255,.22);--hover:rgba(255,255,255,.07);--sh:drop-shadow(0 0 .6px rgba(255,255,255,.35)) drop-shadow(0 10px 14px rgba(0,0,0,.45))}
       @keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
       .b.out{opacity:0;transform:translateY(8px) scale(.96);transition:opacity .18s,transform .18s cubic-bezier(.22,1,.36,1)}
-      button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .2s}
-      button:hover{background:rgba(127,127,127,.1)}
-      .go{padding:11px 14px 11px 16px;cursor:grab}.go svg{width:15px;height:15px}
-      .k{padding:0 12px;border-left:1px solid var(--rule);font-weight:500;font-size:12px;opacity:.75;display:flex;align-items:center}
-      .x{padding:0 12px;border-left:1px solid var(--rule);opacity:.55;font-size:15px}.x:hover{opacity:1}
-      button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:999px}
-      @media (prefers-reduced-motion:reduce){.b{animation:none}}
-      @media (prefers-reduced-transparency:reduce){.b{background:var(--glass);-webkit-backdrop-filter:none;backdrop-filter:none}}</style>
-      <div class="b${THEME === "dark" || (THEME === "auto" && pageIsDark()) ? " dark" : ""}"><button class="go" title="Fill this form (⌥⇧F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4 7.5 8 11.5l4-4M3 14h10"/></svg><span class="t">Fill form</span></button><span class="k">⌥⇧F</span><button class="x" title="Hide on this page" aria-label="Hide the Fill form button">×</button></div>`;
+      button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:flex;align-items:center;transition:background .2s}
+      button:hover{background:var(--hover)}
+      .go{gap:10px;padding:0 12px 0 0;cursor:grab}
+      .go i{align-self:stretch;display:grid;place-items:center;width:40px;background:#ffc24d;color:#16130f;border-right:1px solid rgba(22,19,15,.18)}
+      .go svg{width:17px;height:17px;transform:rotate(45deg)}
+      .go .t{letter-spacing:-.01em}
+      .k{margin-left:2px;font:600 11px/1 "Formerly Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--ink2)}
+      .x{justify-content:center;width:38px;border-left:1.5px dashed var(--rule);color:var(--ink2);font-size:16px}.x:hover{color:var(--ink)}
+      button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
+      @media (prefers-reduced-motion:reduce){.b{animation:none}}</style>
+      <div class="b${THEME === "dark" || (THEME === "auto" && pageIsDark()) ? " dark" : ""}"><div class="tk"><button class="go" title="Fill this form (⌥⇧F)"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z"/></svg></i><span class="t">Fill form</span><span class="k">⌥⇧F</span></button><button class="x" title="Hide on this page" aria-label="Hide the Fill form button">×</button></div></div>`;
     const xBtn = sh.querySelector(".x"), go = sh.querySelector(".go");
     if (!xBtn || !go) { pill = null; return; }
     xBtn.onclick = () => { dismissed = true; pill.remove(); pill = null; };

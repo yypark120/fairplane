@@ -5,6 +5,14 @@ const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&
 const store = { get: (d) => chrome.storage.local.get(d), set: (o) => chrome.storage.local.set(o) };
 const T = window.__jaTrack;
 // The date column of the list, set like a departure time: day on top, month under it.
+// A three-letter code for an employer, like an airport code: "West Monroe" -> WMO.
+const code3 = (name) => {
+  const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
+  if (!w.length) return "···";
+  const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
+  return c.toUpperCase().padEnd(3, "·");
+};
+const shortDate = (d) => { const x = d ? new Date(d) : null; return x && !isNaN(x) ? x.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toUpperCase() : "—"; };
 const depDate = (d) => { const x = d ? new Date(d) : null; return x && !isNaN(x) ? `<span class="dep" title="${x.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}"><b>${x.getDate()}</b><small>${x.toLocaleDateString(undefined, { month: "short" })}</small></span>` : `<span class="dep"></span>`; };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
 // Application stages, in order. The extension sets the first three; the user sets the rest when they hear back.
@@ -47,7 +55,11 @@ function renderApps() {
   $("#count").textContent = APPS.length && (q || st) ? `Showing ${rows.length} of ${APPS.length}` : "";
   renderSummary();
   renderStats();
-  $("#appList").innerHTML = rows.map((a) => `<button class="item ${h(a.status)}" data-id="${h(a.id)}">${depDate(a.submitted || a.started)}<span class="t">${h(a.title || "Untitled role")}</span><span class="r"><span class="st ${h(a.status)}">${h(STATUS[a.status] || a.status)}</span></span><span class="m">${h(a.company || "")}${a.variant ? " · " + h(varName(a.variant)) : ""}${a.ats && a.ats !== "generic" ? " · " + h(a.ats) : ""}${a.imported ? " · imported" : ""}</span></button>`).join("");
+  // Each application is a one-row boarding pass: the employer's code, the role, and a stub with the date and status.
+  $("#appList").innerHTML = rows.map((a) => `<button class="item tix ${h(a.status)}" data-id="${h(a.id)}">` +
+    `<span class="to"><b>${h(code3(a.company))}</b><small title="${h(a.company || "")}">${h(a.company || "Unknown")}</small></span>` +
+    `<span class="mid"><span class="t">${h(a.title || "Untitled role")}</span><span class="m">${[a.variant && "Seat " + varName(a.variant), a.ats && a.ats !== "generic" && "Gate " + a.ats, (a.info || {}).pay, a.imported && "imported"].filter(Boolean).map(h).join(" · ")}</span></span>` +
+    `<span class="stub"><small>${a.submitted ? "Departed" : "Started"}</small><b title="${h(fmtDate(a.submitted || a.started))}">${h(shortDate(a.submitted || a.started))}</b><span class="st ${h(a.status)}">${h(STATUS[a.status] || a.status)}</span></span></button>`).join("");
 }
 // Results by resume: how often each resume moved forward. Counted only from applications that were sent.
 // Summary: totals in big numerals, applications per week for the last eight weeks, one plain line about
@@ -165,13 +177,6 @@ $("#dStatus").innerHTML = statusOptions();
 $("#q").oninput = renderApps; $("#status").onchange = renderApps;
 $("#appList").onclick = (e) => { const b = e.target.closest(".item"); if (b) openApp(b.dataset.id); };
 let current = null;
-// A three-letter code for an employer, like an airport code: "West Monroe" -> WMO.
-const code3 = (name) => {
-  const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
-  if (!w.length) return "···";
-  const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
-  return c.toUpperCase().padEnd(3, "·");
-};
 function passHead(a) {
   $("#dCode").textContent = $("#dCode2").textContent = code3(a.company);
   $("#dCo").textContent = a.company || "Unknown employer";
@@ -517,6 +522,17 @@ $("#setup").addEventListener("keydown", (e) => { if (e.key === "Escape") closeSe
 (async () => {
   const s = await store.get({ theme: "auto", apps: [], learned: [], setupDone: false, resumeLib: [] });
   applyTheme(s.theme); APPS = s.apps; LEARNED = s.learned;
+  // Entries saved before company detection skipped job sites ("Joinhandshake", "Recruiting"): when the title
+  // starts with "Employer - Role", take the employer from there. Only names that are a site, never a real choice.
+  { const SITE = /^(joinhandshake|handshake|recruiting|careers?|jobs?|apply|view|linkedin|indeed|greenhouse|lever|workday|myworkdayjobs|paylocity)$/i;
+    let fixed = 0;
+    for (const a of APPS) {
+      if (!SITE.test((a.company || "").trim())) continue;
+      const m = (a.title || "").match(/^(.{2,60}?)\s+[-–—|]\s+(.+)$/);
+      if (!m || /\b(intern|analyst|engineer|manager|associate|consultant|application)\b/i.test(m[1])) continue;
+      a.company = m[1].trim(); a.companyKey = T.companyKey(a.company); a.title = m[2].replace(/\s+application$/i, "").trim(); fixed++;
+    }
+    if (fixed) store.set({ apps: APPS }); }
   VARNAMES = Object.fromEntries(s.resumeLib.map((e) => [e.id, e.label || e.name]));
   renderApps(); renderAnswers(); loadSettings(); loadBase();
   const tab = location.hash.slice(1);

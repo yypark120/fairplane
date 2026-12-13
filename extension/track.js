@@ -146,7 +146,7 @@
       kids.push(`${pid} 0 R`);
     });
     objs[2] = `<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${kids.length} >>`;
-    if (opts.title) objs.push(`<< /Title (${esc(ascii(opts.title))}) /Producer (Formerly) >>`);
+    if (opts.title) objs.push(`<< /Title (${esc(ascii(opts.title))}) /Producer (Updraft) >>`);
     let out = "%PDF-1.4\n"; const offs = [];
     for (let i = 1; i < objs.length; i++) { offs[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
     const xref = out.length;

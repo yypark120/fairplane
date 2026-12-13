@@ -1,8 +1,8 @@
-# Formerly privacy policy
+# Updraft privacy policy
 
 Last updated: December 11, 2026
 
-Formerly is a browser extension that fills job applications from a profile you enter. This policy covers the extension as published on the Chrome Web Store and on GitHub.
+Updraft is a browser extension that fills job applications from a profile you enter. This policy covers the extension as published on the Chrome Web Store and on GitHub.
 
 ## What the extension stores
 
@@ -31,4 +31,4 @@ Delete applications and saved answers in Settings, or remove the extension: Chro
 
 ## Contact
 
-Questions about this policy: open an issue at https://github.com/yypark120/formerly/issues.
+Questions about this policy: open an issue at https://github.com/yypark120/updraft/issues.

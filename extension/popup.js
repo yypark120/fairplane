@@ -35,7 +35,7 @@ const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r |
   if (k) showReport((await chrome.storage.session.get(k))[k]);
 
   if (!tab || tab.id == null) {
-    $("det").innerHTML = `<p class="nof">Formerly can't read this page. Browser pages and the Web Store are off limits.</p>`;
+    $("det").innerHTML = `<p class="nof">Updraft can't read this page. Browser pages and the Web Store are off limits.</p>`;
     $("co").textContent = "No employer found";
   } else try {
     const d = await chrome.runtime.sendMessage({ type: "popup-detect", tabId: tab.id });
@@ -51,7 +51,7 @@ const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r |
     $("code").textContent = code3(d && d.company);
     $("co").textContent = (d && d.company) || "No employer found"; $("co").title = (d && d.company) || "";
     setText("pay", info.pay); setText("loc", info.location || info.workplace);
-  } catch (e) { $("det").innerHTML = `<p class="nof">Formerly can't read this page. Browser pages and the Web Store are off limits.</p>`; $("co").textContent = "No employer found"; }
+  } catch (e) { $("det").innerHTML = `<p class="nof">Updraft can't read this page. Browser pages and the Web Store are off limits.</p>`; $("co").textContent = "No employer found"; }
 
   $("pv").onclick = () => {
     const v = $("v").value === "auto" ? detected || (profile.resume && profile.resume.default) : $("v").value;
@@ -62,7 +62,7 @@ const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r |
   const update = await chrome.runtime.sendMessage({ type: "check-updates" }).catch(() => null);
   if (update && update.status === "available") {
     $("upd").hidden = false;
-    $("upd").innerHTML = `Version ${esc(update.latest)} is out · <a href="https://github.com/yypark120/formerly#updating" target="_blank" rel="noopener">How to update</a>`;
+    $("upd").innerHTML = `Version ${esc(update.latest)} is out · <a href="https://github.com/yypark120/updraft#updating" target="_blank" rel="noopener">How to update</a>`;
   }
 
   $("go").onclick = async () => {

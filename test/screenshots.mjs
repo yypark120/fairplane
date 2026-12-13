@@ -82,7 +82,7 @@ await shoot("dark");
   await page.setContent(`<style>
     body{margin:0;width:440px;height:280px;display:flex;align-items:center;justify-content:center;gap:22px;background:#ebebef;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f}
     img{width:96px;height:96px} h1{font-size:40px;margin:0;letter-spacing:-.02em} p{margin:6px 0 0;font-size:16px;color:#55555c;max-width:220px;line-height:1.35}</style>
-    <img src="data:image/png;base64,${icon}"><div><h1>Formerly</h1><p>Fill job applications from a profile in your browser.</p></div>`);
+    <img src="data:image/png;base64,${icon}"><div><h1>Updraft</h1><p>Fill job applications from a profile in your browser.</p></div>`);
   await page.screenshot({ path: join(STORE, "promo-small.png"), scale: "css" });
   await b.close();
 }

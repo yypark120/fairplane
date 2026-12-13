@@ -1,7 +1,7 @@
 # Publishes a release whenever the version in extension/manifest.json changes on main:
 # runs every test, then attaches two zips built with git archive (committed files only):
-#   Formerly.zip                      a Formerly/ folder, for people installing by hand
-#   Formerly-chrome-web-store.zip     manifest at the top level, for the Chrome Web Store
+#   Updraft.zip                      an Updraft/ folder, for people installing by hand
+#   Updraft-chrome-web-store.zip     manifest at the top level, for the Chrome Web Store
 # If the CWS_* secrets are set, it also uploads the new version to the Chrome Web Store.
 name: Release
 
@@ -58,15 +58,15 @@ jobs:
       - name: Build zips
         if: steps.exists.outputs.found == 'false'
         run: |
-          git archive --format=zip --prefix=Formerly/ -o Formerly.zip HEAD:extension
-          git archive --format=zip -o Formerly-chrome-web-store.zip HEAD:extension
+          git archive --format=zip --prefix=Updraft/ -o Updraft.zip HEAD:extension
+          git archive --format=zip -o Updraft-chrome-web-store.zip HEAD:extension
 
       - name: Publish GitHub release
         if: steps.exists.outputs.found == 'false'
         run: |
-          gh release create "${{ steps.v.outputs.tag }}" Formerly.zip Formerly-chrome-web-store.zip \
+          gh release create "${{ steps.v.outputs.tag }}" Updraft.zip Updraft-chrome-web-store.zip \
             --target "$GITHUB_SHA" \
-            --title "Formerly ${{ steps.v.outputs.tag }}" \
+            --title "Updraft ${{ steps.v.outputs.tag }}" \
             --generate-notes
 
       - name: Cancel any submission still in review
@@ -87,4 +87,4 @@ jobs:
       - name: Upload to the Chrome Web Store
         if: steps.exists.outputs.found == 'false' && env.EXTENSION_ID != ''
         # No command means upload, then submit for review.
-        run: npx --yes chrome-webstore-upload-cli@4 --source Formerly-chrome-web-store.zip
+        run: npx --yes chrome-webstore-upload-cli@4 --source Updraft-chrome-web-store.zip

@@ -69,6 +69,21 @@ jobs:
             --title "Formerly ${{ steps.v.outputs.tag }}" \
             --generate-notes
 
+      - name: Cancel any submission still in review
+        if: steps.exists.outputs.found == 'false' && env.EXTENSION_ID != ''
+        # The store won't take a new package while an older one is in review.
+        # The new version replaces it, so withdraw the old one first.
+        run: |
+          token=$(curl -sf https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            -d grant_type=refresh_token | jq -r .access_token)
+          item="https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
+          echo "Status before:"
+          curl -s -H "Authorization: Bearer $token" "$item:fetchStatus" | jq -c . || true
+          curl -s -X POST -H "Authorization: Bearer $token" -H "Content-Length: 0" "$item:cancelSubmission" | jq -c . || true
+
       - name: Upload to the Chrome Web Store
         if: steps.exists.outputs.found == 'false' && env.EXTENSION_ID != ''
         # No command means upload, then submit for review.

@@ -10,6 +10,10 @@
   if (!KNOWN && !JOBISH.test(location.href + " " + document.title)) return;
   window.__jobAutofillStub = true;
   // False once the extension is reloaded or updated: this copy of the script can no longer reach it.
+  // After the extension reloads, this copy keeps running on the page but chrome.runtime is gone, and
+  // sendMessage throws instead of returning a rejected promise. send() turns that into a rejection so
+  // every caller's .catch() handles it.
+  const send = (msg) => { try { return chrome.runtime.sendMessage(msg); } catch (e) { return Promise.reject(e); } };
   const extAlive = () => { try { return !!(typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id); } catch (e) { return false; } };
   if (!extAlive()) return;
   if (document.contentType && !/html/i.test(document.contentType)) return;
@@ -35,7 +39,7 @@
 
   async function engine() {
     if (window.__jobAutofill) return window.__jobAutofill;
-    const r = await chrome.runtime.sendMessage({ type: "inject" });
+    const r = await send({ type: "inject" });
     if (!r || r.error || !window.__jobAutofill) throw new Error("engine load failed: " + ((r && r.error) || "unknown"));
     return window.__jobAutofill;
   }
@@ -57,7 +61,7 @@
   });
 
   // UI font (IBM Plex, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
-  const loadFont = () => window.__jaFont || (window.__jaFont = chrome.runtime.sendMessage({ type: "font" }).then((r) => {
+  const loadFont = () => window.__jaFont || (window.__jaFont = send({ type: "font" }).then((r) => {
     if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Formerly Plex")) return;
     const bytes = (b64) => { const b = atob(b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
     const faces = [new FontFace("Formerly Plex", bytes(r.b64), { weight: "100 700" })];
@@ -98,7 +102,7 @@
   let autoTried = false;
   async function autoContinue() {
     if (autoTried || !isTop || !MULTI.test(location.hostname)) return; autoTried = true;
-    const s = await chrome.runtime.sendMessage({ type: "session-check", host: location.hostname }).catch(() => null);
+    const s = await send({ type: "session-check", host: location.hostname }).catch(() => null);
     if (!s) return;
     try { await (await engine()).run({ variant: s.variant }); } catch (e) {}
   }

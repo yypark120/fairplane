@@ -5,6 +5,10 @@
   if (window.__jobAutofillLoaded) return;
   window.__jobAutofillLoaded = true;
 
+  // After the extension reloads, this copy keeps running on the page but chrome.runtime is gone, and
+  // sendMessage throws instead of returning a rejected promise. send() turns that into a rejection so
+  // every caller's .catch() handles it.
+  const send = (msg) => { try { return chrome.runtime.sendMessage(msg); } catch (e) { return Promise.reject(e); } };
   const VERSION = (() => { try { return chrome.runtime && chrome.runtime.getManifest ? chrome.runtime.getManifest().version : ""; } catch (e) { return ""; } })();
   let CFG = null;
   const TRACE = [];
@@ -60,7 +64,7 @@
   };
 
   async function config() {
-    if (!CFG) CFG = await chrome.runtime.sendMessage({ type: "config" });
+    if (!CFG) CFG = await send({ type: "config" });
     if (!CFG || CFG.error) throw new Error("config load failed: " + (CFG && CFG.error));
     return CFG;
   }
@@ -625,10 +629,10 @@
     handled = new WeakSet(); REP_IDS = new Set();
     const { profile, fieldmap: fm, routing } = await config();
     if (profile._blank || !(profile.identity && (profile.identity.email || profile.identity.first_name))) {
-      chrome.runtime.sendMessage({ type: "open-apps", hash: "#setup" }).catch(() => {});
+      send({ type: "open-apps", hash: "#setup" }).catch(() => {});
       throw new Error("Set up your profile first. The setup screen just opened in a new tab.");
     }
-    if (!LEARNED) { try { LEARNED = (await chrome.runtime.sendMessage({ type: "learned-get" })) || []; } catch (e) { LEARNED = []; } }
+    if (!LEARNED) { try { LEARNED = (await send({ type: "learned-get" })) || []; } catch (e) { LEARNED = []; } }
     const ats = detectAts(fm);
     const atsCfg = fm.ats[ats] || {};
     const company = companyHints();
@@ -694,7 +698,7 @@
       if (!which) { const q = fieldQuestion(f.el) || "File upload"; if (isRequired(f.el, q)) miss(f, q, "unknown upload", f.el); else report.skipped.push({ q: q.slice(0, 90) }); continue; }
       if (f.el.files && f.el.files.length) { if (which === "resume") RESUME_DONE = true; done(f, which, "already attached"); continue; }
       if (which === "resume" && rx(esc(profile.resume.attach_as)).test(textOf(container([f.el])))) { RESUME_DONE = true; done(f, "resume", "already attached"); continue; }
-      const file = await chrome.runtime.sendMessage({ type: "file", which, variant: routed.variant });
+      const file = await send({ type: "file", which, variant: routed.variant });
       if (!file || file.error) { miss(f, (fieldQuestion(f.el) || which).slice(0, 100), (file ? file.error : "file missing") + (which === "transcript" ? " (transcript: attach by hand)" : ""), f.el); continue; }
       if (await attachFile(f.el, file)) { if (which === "resume") { RESUME_DONE = true; FILE_EL = f.el; ATTACHED = routed.variant; } LAST.push({ kind: "file", els: [f.el], expect: file.name, q: which }); done(f, which, file.name + (which === "resume" ? ` (${routed.variant})` : "")); waitAfterFiles = Math.max(waitAfterFiles, atsCfg.resume_wait_ms || 0); }
       else miss(f, which, "attach failed", f.el);
@@ -808,7 +812,7 @@
     const out = { ...report, unfilled: report.unfilled.map(({ el, els, ...r }) => r), review: report.review.map(({ el, ...r }) => r) };
     out.trace = TRACE.splice(0);
     out.summary = `filled ${report.filled.length} / unfilled ${report.unfilled.length} (${report.unfilled.filter((u) => u.required).length} required) · ${report.variant} · ${report.ms} ms`;
-    try { chrome.runtime.sendMessage({ type: "report", report: out }); } catch (e) {}
+    try { send({ type: "report", report: out }); } catch (e) {}
     return out;
   }
 
@@ -918,7 +922,7 @@
       items.push({ q, nq, kind: kindOf(u), text, company: coSpecific && APP ? APP.companyKey : null });
     });
     if (!items.length) return;
-    chrome.runtime.sendMessage({ type: "learned-save", items }).then(() => {
+    send({ type: "learned-save", items }).then(() => {
       for (const it of items) { const i = LEARNED.findIndex((x) => x.nq === it.nq && x.kind === it.kind); if (i >= 0) LEARNED[i] = { ...LEARNED[i], ...it }; else LEARNED.unshift(it); }
     }).catch(() => {});
   }
@@ -935,8 +939,8 @@
     if (company) APP.title = APP.title.replace(new RegExp("^" + company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[-–—|:]\\s*", "i"), "");
     APP.title = APP.title.replace(/\s+[|–—-]\s+(handshake|linkedin|indeed|glassdoor|ziprecruiter|wellfound|simplify|careers?|jobs?)\s*$/i, "").replace(/\s+application$/i, "") || APP.title;
     if (jp && jp.title && (!APP.title || /^(job application|application|apply)/i.test(APP.title) || APP.title.length > 120)) APP.title = T.clean(jp.title).slice(0, 160);
-    chrome.runtime.sendMessage({ type: "app-start", app: APP }).catch(() => {});
-    chrome.runtime.sendMessage({ type: "app-dupes", app: APP }).then((d) => { if (PANEL && PANEL.showDupes) PANEL.showDupes(d || []); }).catch(() => {});
+    send({ type: "app-start", app: APP }).catch(() => {});
+    send({ type: "app-dupes", app: APP }).then((d) => { if (PANEL && PANEL.showDupes) PANEL.showDupes(d || []); }).catch(() => {});
   }
   // Questions and answers as they stand on the page right now.
   function snapshot() {
@@ -961,10 +965,10 @@
       if (!APP || Date.now() - last < 3000) return; last = Date.now();
       saveRemembered();
       const app = { ...APP, variant: ATTACHED || APP.variant, answers: snapshot(), cover_letter: PANEL && PANEL.coverText || null };
-      chrome.runtime.sendMessage({ type: "submit-attempt", app }).catch(() => {});
+      send({ type: "submit-attempt", app }).catch(() => {});
       // Single-page forms (Greenhouse, Lever, Ashby) show their confirmation in place.
       const t0 = Date.now();
-      const tick = () => { const T = TK(); if (T && T.isSuccess()) return chrome.runtime.sendMessage({ type: "app-submitted", key: app.key, how: "confirmation on page" }).catch(() => {}); if (Date.now() - t0 < 60000) setTimeout(tick, 1000); };
+      const tick = () => { const T = TK(); if (T && T.isSuccess()) return send({ type: "app-submitted", key: app.key, how: "confirmation on page" }).catch(() => {}); if (Date.now() - t0 < 60000) setTimeout(tick, 1000); };
       setTimeout(tick, 1000);
     };
     document.addEventListener("click", (e) => {
@@ -1069,7 +1073,7 @@
       await sleep(4000);
       if (moved() || !btn.isConnected || (PANEL && PANEL.report !== report)) break;
       btn.setAttribute("data-formerly-next", "1");
-      try { await chrome.runtime.sendMessage({ type: "main-click", selector: "[data-formerly-next]" }); } catch (e) {}
+      try { await send({ type: "main-click", selector: "[data-formerly-next]" }); } catch (e) {}
       btn.removeAttribute("data-formerly-next");
     }
     await sleep(1000);
@@ -1308,7 +1312,7 @@
   }
   const waitFor = (fn, ms) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const v = fn(); if (v || Date.now() - t0 > ms) return res(v || null); setTimeout(tick, 100); }; tick(); });
   async function attachVariant(input, variant) {
-    const file = await chrome.runtime.sendMessage({ type: "file", which: "resume", variant });
+    const file = await send({ type: "file", which: "resume", variant });
     if (!file || file.error) return { error: file ? file.error : "file missing" };
     if (!(await attachFile(input, file))) return { error: "attach failed" };
     FILE_EL = input; ATTACHED = variant;
@@ -1415,7 +1419,7 @@
     return mo;
   };
   // UI font (IBM Plex, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
-  const loadFont = () => window.__jaFont || (window.__jaFont = chrome.runtime.sendMessage({ type: "font" }).then((r) => {
+  const loadFont = () => window.__jaFont || (window.__jaFont = send({ type: "font" }).then((r) => {
     if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Formerly Plex")) return;
     const bytes = (b64) => { const b = atob(b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
     const faces = [new FontFace("Formerly Plex", bytes(r.b64), { weight: "100 700" })];
@@ -1618,7 +1622,7 @@
       $(".cnt").innerHTML = left ? `<b class="n">${done}/${total}</b> done · ${left} left${reqLeft ? ` · <span class="r">${reqLeft} required</span>` : ""}` : `<b>All ${total} filled.</b> Give it a read.`;
       $(".stk").hidden = !!left || !!(PANEL && PANEL.checked);
       $(".pc").textContent = left ? `${left} left` : "✓"; $(".pc").style.color = reqLeft ? "var(--bad)" : "var(--ok)";
-      try { chrome.runtime.sendMessage({ type: "progress", done, total, left: report.unfilled.filter((u) => !isFilled(u)).map((u) => u.q.slice(0, 60)) }); } catch (e) {}
+      try { send({ type: "progress", done, total, left: report.unfilled.filter((u) => !isFilled(u)).map((u) => u.q.slice(0, 60)) }); } catch (e) {}
     };
     let tm = null;
     const onEdit = (e) => { if (e.composedPath && e.composedPath().includes(host)) return; clearTimeout(tm); tm = setTimeout(refresh, 150); };
@@ -1655,7 +1659,7 @@
     };
     sh.addEventListener("click", (e) => {
       const rem = e.target.closest("input[data-rem]"); if (rem) { e.stopPropagation(); PANEL.remember.set(+rem.dataset.rem, rem.checked); if (rem.checked) scheduleRemember(); return; }
-      if (e.target.closest(".apps")) { e.stopPropagation(); chrome.runtime.sendMessage({ type: "open-apps" }).catch(() => {}); return; }
+      if (e.target.closest(".apps")) { e.stopPropagation(); send({ type: "open-apps" }).catch(() => {}); return; }
       const b = e.target.closest("button[data-k]");
       if (b) { e.stopPropagation(); const i = +b.dataset.k;
         if (b.classList.contains("tpl")) { DRAFTS.set(i, { status: "ready", text: coverFromTemplate(PANEL.coverTpl), note: "From your template. Edit the details for this company." }); PANEL.renderDrafts(); }
@@ -1760,11 +1764,11 @@
     const variants = (profile.resume && profile.resume.variants) || {}, vLabel = (v) => (variants[v] && variants[v].label) || v;
     let det = null;
     if (hasForm()) { const ats = detectAts(fm), title = jobTitle(fm, ats); det = { ats, title, ...route(routing, title, textOf(document.body)) }; }
-    else if (document.querySelector("iframe")) { try { det = await chrome.runtime.sendMessage({ type: "launcher-detect" }); } catch (e) {} if (det && det.error) det = null; }
+    else if (document.querySelector("iframe")) { try { det = await send({ type: "launcher-detect" }); } catch (e) {} if (det && det.error) det = null; }
     const why = (r) => /manual/.test(r || "") ? "you" : /posting/.test(r || "") ? "the posting's wording" : /title/.test(r || "") ? "the job title" : "default";
     const atsName = (a) => a === "generic" ? "Form" : a[0].toUpperCase() + a.slice(1);
     const { showPill } = await chrome.storage.local.get({ showPill: true }).catch(() => ({ showPill: true }));
-    const pillEverywhere = ((await chrome.runtime.sendMessage({ type: "everywhere-state" }).catch(() => null)) || {}).on || false;
+    const pillEverywhere = ((await send({ type: "everywhere-state" }).catch(() => null)) || {}).on || false;
     let prog = "";
     if (PANEL) {
       const r = PANEL.report, left = r.unfilled.filter((u) => !isFilled(u)), total = r.filled.length + r.unfilled.length, done = total - left.length;
@@ -1799,12 +1803,12 @@
     const syncTheme = () => sh.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === THEME)));
     sh.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { THEME = b.dataset.t; try { chrome.storage.local.set({ theme: THEME }); } catch (e) {} applyTheme(); }));
     $(".x").onclick = closeLauncher;
-    sh.querySelectorAll(".la").forEach((b) => (b.onclick = () => { chrome.runtime.sendMessage({ type: "open-apps", hash: b.dataset.h }).catch(() => {}); closeLauncher(); }));
-    $(".pv").onclick = () => { const v = $(".v").value === "auto" ? (det && det.variant) || profile.resume.default : $(".v").value; chrome.runtime.sendMessage({ type: "open-resume", variant: v }).catch(() => {}); };
+    sh.querySelectorAll(".la").forEach((b) => (b.onclick = () => { send({ type: "open-apps", hash: b.dataset.h }).catch(() => {}); closeLauncher(); }));
+    $(".pv").onclick = () => { const v = $(".v").value === "auto" ? (det && det.variant) || profile.resume.default : $(".v").value; send({ type: "open-resume", variant: v }).catch(() => {}); };
     $(".go").onclick = async () => {
       const go = $(".go"); go.disabled = true; go.firstChild.textContent = "Filling…";
       const variant = $(".v").value;
-      try { if (hasForm()) await guarded({ variant }); else await chrome.runtime.sendMessage({ type: "launcher-fill", variant }); } catch (e) {}
+      try { if (hasForm()) await guarded({ variant }); else await send({ type: "launcher-fill", variant }); } catch (e) {}
       closeLauncher();
     };
     const out = (e) => { if (!e.composedPath().includes(host)) closeLauncher(); };

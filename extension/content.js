@@ -1715,13 +1715,7 @@
     PANEL.renderDrafts(); PANEL.refresh();
   }
 
-  // A three-letter code for an employer, like an airport code: "West Monroe" -> WMO, "DwyerOmega" -> DWY.
-  const code3 = (name) => {
-    const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
-    if (!w.length) return "···";
-    const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
-    return c.toUpperCase().padEnd(3, "·");
-  };
+  const code3 = (name) => { const T = TK(); return T ? T.code3(name) : "···"; }; // employer code, from track.js
   // ---------- launcher (toolbar icon): a glass card on the page itself ----------
   let LAUNCHER = null;
   let LAUNCHER_HID_PILL = false; // the launcher tucks the on-page button away while it is open

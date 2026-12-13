@@ -743,3 +743,7 @@ body.dash .bg { background:
 .fids.tixh { grid-template-columns: 92px minmax(0, 1fr) 132px; padding: 7px 24px 7px 30px; }
 .fids.tixh span:first-child { text-align: left; }
 @media (max-width: 640px) { .item.tix { --stub: 108px; grid-template-columns: 70px minmax(0, 1fr) var(--stub); } .item.tix .to b { font-size: 18px; } }
+/* "Final call" on the gate sign for applications started but not sent, blinking slowly like a departures board. */
+.sign .fc { flex: none; display: inline-block; padding: 2px 6px; border-radius: 4px; background: #16130f; color: #ffc24d; font: 700 10px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; animation: finalCall 1.6s steps(1, end) infinite; }
+@keyframes finalCall { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .sign .fc { animation: none; } }

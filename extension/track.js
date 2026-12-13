@@ -182,5 +182,25 @@
       return { id: f.id, label: f.label, title: titleHit, kw: kws.length, score: (titleHit ? 10 : 0) + kws.length };
     }).filter((x) => x.score >= 3).sort((a, b) => b.score - a.score);
   }
-  window.__jaTrack = { company, jobInfo, jobPosting, companyKey, jaccard, jobKey, isSuccess, SUCCESS, MONTHS, monthNum, pdf, clean, terms, fit, families };
+
+  // ---------- employer codes ----------
+  // A three-letter code for an employer, like an airport code: "West Monroe" -> WMO, "DwyerOmega" -> DWY.
+  // Job sites aren't employers, so they get no code. Codes that spell something rude are skipped for the
+  // next candidate (other letters of the name), and "···" if every candidate is blocked.
+  const SITE_NAME = /^(join ?handshake|handshake|recruiting|careers?|jobs?|apply|view|linkedin|indeed|glassdoor|ziprecruiter|greenhouse|lever|ashby|workday|myworkdayjobs|smartrecruiters|workable|jobvite|icims|paylocity|rippling|simplify|wellfound|unknown)$/i;
+  const BLOCKED = new Set(("ASS ARS ANL ANS AZZ BJS BOB BOO BRA BUM BUT BTT CNT COC COK CUM CUN CRP CUK DCK DIC DIK DIE DED DMN DTF DUM FAG FAP FAT FCK FKU FUC FUK FUX GAY GOD GUN HOE HOR HIV IUD JIZ JIS JOI KKK KMS KYS LSD MOF NAZ NIG NGR NUT ORG PEE PIS PMS PNS POO POR PRN PUS PSY RAP RPE SEX SXY SHT SUC SUK SUX STD TIT TTS THC VAG WAP WTF XXX").split(" "));
+  function code3(name) {
+    const raw = String(name || "").trim();
+    if (!raw || SITE_NAME.test(raw.replace(/\.(com|io|co)$/i, ""))) return "···";
+    const w = raw.replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x)).map((x) => x.toUpperCase());
+    if (!w.length) return "···";
+    const one = w.join(""), cons = (s) => s.slice(1).replace(/[AEIOU]/g, "");
+    const cands = [];
+    if (w.length >= 3) cands.push(w.slice(0, 3).map((x) => x[0]).join(""));
+    if (w.length >= 2) cands.push(w[0][0] + w[1].slice(0, 2), w[0].slice(0, 2) + w[1][0], w[0][0] + w[1][0] + (cons(w[1])[0] || w[1][1] || ""));
+    cands.push(one.slice(0, 3), one[0] + cons(one).slice(0, 2), one[0] + one.slice(2, 4), one[0] + cons(one).slice(1, 3), one[0] + one.slice(-2));
+    return cands.find((c) => c.length === 3 && /^[A-Z0-9]{3}$/.test(c) && !BLOCKED.has(c)) || "···";
+  }
+
+  window.__jaTrack = { code3, company, jobInfo, jobPosting, companyKey, jaccard, jobKey, isSuccess, SUCCESS, MONTHS, monthNum, pdf, clean, terms, fit, families };
 })();

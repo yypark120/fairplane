@@ -1,13 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // Plain-language routing reason (the engine's reason string carries raw verb scores).
-// A three-letter code for an employer, like an airport code: "West Monroe" -> WMO.
-const code3 = (name) => {
-  const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
-  if (!w.length) return "···";
-  const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
-  return c.toUpperCase().padEnd(3, "·");
-};
+// Employer codes come from track.js (loaded before this script), which skips job sites and rude codes.
+const code3 = (name) => window.__jaTrack.code3(name);
 const setText = (id, v) => { $(id).textContent = v || "—"; $(id).title = v || ""; };
 const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r || "") ? "the posting's wording" : /title/.test(r || "") ? "the job title" : "the default";
 (async () => {

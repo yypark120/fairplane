@@ -5,13 +5,8 @@ const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&
 const store = { get: (d) => chrome.storage.local.get(d), set: (o) => chrome.storage.local.set(o) };
 const T = window.__jaTrack;
 // The date column of the list, set like a departure time: day on top, month under it.
-// A three-letter code for an employer, like an airport code: "West Monroe" -> WMO.
-const code3 = (name) => {
-  const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
-  if (!w.length) return "···";
-  const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
-  return c.toUpperCase().padEnd(3, "·");
-};
+// Employer codes ("West Monroe" -> WMO) come from track.js, which skips job sites and rude codes.
+const code3 = (name) => T.code3(name);
 const shortDate = (d) => { const x = d ? new Date(d) : null; return x && !isNaN(x) ? x.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toUpperCase() : "—"; };
 const depDate = (d) => { const x = d ? new Date(d) : null; return x && !isNaN(x) ? `<span class="dep" title="${x.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}"><b>${x.getDate()}</b><small>${x.toLocaleDateString(undefined, { month: "short" })}</small></span>` : `<span class="dep"></span>`; };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
@@ -63,12 +58,12 @@ function renderApps() {
 }
 // Results by resume: how often each resume moved forward. Counted only from applications that were sent.
 // Summary: totals in big numerals, applications per week for the last eight weeks, one plain line about
-// where things stand, and a sticker pointing at applications that were started but never sent.
+// and where things stand. Applications started but never sent get a "Final call" on the overhead sign.
 const weekStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 function renderSummary() {
   const real = APPS.filter((a) => !isLeftover(a)), junk = APPS.length - real.length;
   for (const id of ["#sum", "#sNote", "#weeks"]) $(id).hidden = !APPS.length;
-  if (!APPS.length) { $("#sticker").hidden = true; return; }
+  if (!APPS.length) return;
   const sent = APPS.filter((a) => SENT.has(a.status));
   const heard = APPS.filter((a) => ["oa", "interview", "offer", "rejected"].includes(a.status)).length;
   const iv = APPS.filter((a) => a.status === "interview" || a.status === "offer").length;
@@ -127,24 +122,12 @@ function renderSummary() {
     back: '<path d="M2.5 19h19M4 9.8l2.7-1 3.8 2.4 1.3-6.3 2.2.4 1.9 8 4.2 1.6a1.6 1.6 0 0 1-1.1 3L5 13.6 4 9.8Z"/>',
     iv: '<path d="M4 6h16v10H10l-4 3v-3H4z"/>',
   };
-  const signs = [["gate", "Waiting at the gate", open, "started"], ["out", "Departed", sent.length, ""], ["back", "Heard back", heard, ""], ["iv", "Interviews", iv, "interview"]];
-  $("#overhead").innerHTML = signs.map(([ic, label, n, f]) => `<button class="sign"${f ? ` data-f="${f}"` : " disabled"}><i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[ic]}</svg></i><span>${label}</span><b>${n}</b>${f ? '<em aria-hidden="true">→</em>' : ""}</button>`).join("");
+  const signs = [["gate", "At the gate", open, "started"], ["out", "Departed", sent.length, ""], ["back", "Heard back", heard, ""], ["iv", "Interviews", iv, "interview"]];
+  $("#overhead").innerHTML = signs.map(([ic, label, n, f]) => `<button class="sign"${f ? ` data-f="${f}"` : " disabled"}><i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[ic]}</svg></i><span>${label}</span>${ic === "gate" && n ? '<small class="fc">Final call</small>' : ""}<b>${n}</b>${f ? '<em aria-hidden="true">→</em>' : ""}</button>`).join("");
   $$("#overhead .sign[data-f]").forEach((b) => (b.onclick = () => { $("#status").value = b.dataset.f; renderApps(); $("#appList").scrollTop = 0; }));
   $("#sJunk").hidden = !junk;
   $("#sJunkText").textContent = `${junk} ${junk === 1 ? "entry looks" : "entries look"} like sign-in pages, thank-you screens or test forms. They aren't counted.`;
   $("#sJunkShow").textContent = `Review ${junk}`; $("#sJunkDel").textContent = `Delete ${junk}`;
-  const st = $("#sticker");
-  st.hidden = !open;
-  if (open) {
-    $("#stickerText").textContent = `${open} to finish →`;
-    st.setAttribute("aria-label", `Show the ${open} application${open > 1 ? "s" : ""} you started but haven't sent`);
-    st.onclick = () => { $("#status").value = "started"; renderApps(); $("#appList").scrollTop = 0; };
-    if (!$("#starPoly").getAttribute("points")) {
-      const pts = [];
-      for (let i = 0; i < 36; i++) { const r = i % 2 ? 41 : 49; const a = (Math.PI * 2 * i) / 36 - Math.PI / 2; pts.push(`${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`); }
-      $("#starPoly").setAttribute("points", pts.join(" "));
-    }
-  }
 }
 
 function renderStats() {

@@ -1514,7 +1514,7 @@
       .dashb span{flex:1;display:flex;flex-direction:column}.dashb b{font:600 13.5px/1.2 var(--sans)}.dashb small{font-size:11.5px;color:var(--ink3)}
       .dashb i{font-style:normal;font-size:16px;color:var(--ink2)}
       .bp .lf.menus{border-top:0;margin-top:6px;padding-top:2px}
-      .code{height:30px;margin:8px -16px 0;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px,var(--ink) 12px 13px,transparent 13px 17px);opacity:.75;-webkit-mask:linear-gradient(90deg,transparent 16px,#000 16px calc(100% - 16px),transparent calc(100% - 16px));mask:linear-gradient(90deg,transparent 16px,#000 16px calc(100% - 16px),transparent calc(100% - 16px));border-top:10px solid transparent;border-bottom:10px solid transparent;box-sizing:content-box;background-clip:content-box}
+      .code{height:30px;margin:2px -16px 0;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px,var(--ink) 12px 13px,transparent 13px 17px);opacity:.75;-webkit-mask:linear-gradient(90deg,transparent 16px,#000 16px calc(100% - 16px),transparent calc(100% - 16px));mask:linear-gradient(90deg,transparent 16px,#000 16px calc(100% - 16px),transparent calc(100% - 16px));border-top:6px solid transparent;border-bottom:12px solid transparent;box-sizing:content-box;background-clip:content-box}
       .lb{padding:2px 14px 10px;overflow:auto}
       .ver{font:500 11.5px var(--sans);color:var(--ink3);font-variant-numeric:tabular-nums}
       .seg{display:flex;padding:2px;border-radius:7px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule)}

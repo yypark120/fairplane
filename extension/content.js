@@ -1549,17 +1549,22 @@
       .p.bp,.pill{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:0 0 0 1px var(--rule),0 22px 48px -14px rgba(40,26,6,.45)}
       .wrap.dark .p.bp,.wrap.dark .pill{box-shadow:0 0 0 1px rgba(255,255,255,.1),0 22px 48px -14px rgba(0,0,0,.75)}
       .bp .hd .ib{color:rgba(22,19,15,.72)}.bp .hd .ib:hover{background:rgba(22,19,15,.1);color:#16130f}
-      .fill .hd .tag{font:600 10.5px/1 var(--mono);color:rgba(22,19,15,.62);letter-spacing:.04em}
+      .fill .hd .bpt{flex:none}.fill .hd .tag{flex:1;text-align:right;font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(22,19,15,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .fill .bar{margin:12px 16px 0;height:5px}
       .fill .cnt{padding:9px 16px 4px}.fill .cnt .n{font-family:var(--mono)}
       .fill .res span,.fill .st,.fill details summary{font:600 9.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
-      .fill .res select{border-radius:10px;background:transparent}
+      .fill .res select{border-radius:10px;padding:8px 11px}
       .fill .st{padding:14px 16px 6px}.fill details summary{padding:12px 16px 6px}
       .fill li .w{font-size:11.5px}
       .fill details li .w{font-family:var(--mono);font-size:11px}
       .fill .act{border-top:1.5px dashed var(--rule);padding:11px 12px}
-      .fill .act button{border-radius:999px}
-      .fill .ft{font-size:11px}.fill .ft .n{font-family:var(--mono)}
+      .fill .act{display:grid;grid-template-columns:1.15fr 1fr 1.15fr .8fr;gap:6px}
+      .fill .act button{border-radius:10px;padding:10px 6px;background:transparent;box-shadow:0 0 0 1px var(--rule) inset;font:600 13px/1.2 var(--sans)}.fill .act button:hover{background:var(--glass2)}
+      .fill .act .pri{background:var(--btn);color:var(--btnfg);box-shadow:none}.fill .act .pri:hover{background:var(--btn);opacity:.9}
+      .fill .ft{font-size:11.5px}
+      .p.bp{border-radius:14px}
+      .bp .go,.bp .lb .row select,.bp .lb .btn,.bp .dashb,.fill .chk,.fill .dup{border-radius:10px!important}
+      .bp .lb .card{border-radius:12px}
       .pill{border-radius:12px}.pill span{font:700 13px/1 var(--sans)}.pill .pc{font-family:var(--mono);border-left:1.5px dashed var(--rule)}
       `;
   function renderPanel(report) {

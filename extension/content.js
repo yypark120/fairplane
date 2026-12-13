@@ -1436,11 +1436,11 @@
   }
   const UI_CSS = `
       :host{all:initial}
-      .wrap{--glass:rgba(252,250,245,.86);--glass2:rgba(22,19,15,.06);--glass3:rgba(22,19,15,.12);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--bad:#b8341b;--ok:#1f7a3a;--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;
+      .wrap{--glass:rgba(252,250,245,.86);--glass2:rgba(22,19,15,.06);--glass3:rgba(22,19,15,.12);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--bad:#b8341b;--ok:#1f7a3a;--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;--paper:#fcfaf5;
         --shadow:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 20px 46px -12px rgba(60,40,10,.4);
         --blur:blur(28px) saturate(1.6);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         --sans:"Formerly Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:"Formerly Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
-      .wrap.dark{--glass:rgba(27,26,24,.86);--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--bad:#ff7b5e;--ok:#6fd08c;--btn:#f3f0ea;--btnfg:#151413;
+      .wrap.dark{--glass:rgba(27,26,24,.86);--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--bad:#ff7b5e;--ok:#6fd08c;--btn:#f3f0ea;--btnfg:#151413;--paper:#24211c;
         --shadow:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 20px 46px -12px rgba(0,0,0,.7)}
       .p,.pill{position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483647;font:400 13px/1.45 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;
         background:var(--grain),linear-gradient(160deg,var(--sheen),transparent 40%),var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:var(--shadow)}.p .bar i,.lbar i{background:#f5a524}
@@ -1545,6 +1545,22 @@
       .stamp{display:inline-block;font:600 11px/1.3 var(--sans);padding:0 6px;border-radius:5px;box-shadow:0 0 0 1.25px currentColor inset;color:var(--ink2);margin-right:3px}
       .lb .card{border-radius:16px}.lb .row select,.lb .btn{border-radius:999px}.go{border-radius:999px!important}.lf.menus{justify-content:flex-start;gap:8px}
       .st .sp{flex:1}.st button{font:600 11px/1 var(--sans);letter-spacing:.02em;text-transform:none;border:0;border-radius:7px;padding:4px 8px;cursor:pointer;background:var(--glass3);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+      /* Boarding-pass panels (launcher and fill panel) are solid paper, like the pass on the dashboard. */
+      .p.bp,.pill{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:0 0 0 1px var(--rule),0 22px 48px -14px rgba(40,26,6,.45)}
+      .wrap.dark .p.bp,.wrap.dark .pill{box-shadow:0 0 0 1px rgba(255,255,255,.1),0 22px 48px -14px rgba(0,0,0,.75)}
+      .bp .hd .ib{color:rgba(22,19,15,.72)}.bp .hd .ib:hover{background:rgba(22,19,15,.1);color:#16130f}
+      .fill .hd .tag{font:600 10.5px/1 var(--mono);color:rgba(22,19,15,.62);letter-spacing:.04em}
+      .fill .bar{margin:12px 16px 0;height:5px}
+      .fill .cnt{padding:9px 16px 4px}.fill .cnt .n{font-family:var(--mono)}
+      .fill .res span,.fill .st,.fill details summary{font:600 9.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+      .fill .res select{border-radius:10px;background:transparent}
+      .fill .st{padding:14px 16px 6px}.fill details summary{padding:12px 16px 6px}
+      .fill li .w{font-size:11.5px}
+      .fill details li .w{font-family:var(--mono);font-size:11px}
+      .fill .act{border-top:1.5px dashed var(--rule);padding:11px 12px}
+      .fill .act button{border-radius:999px}
+      .fill .ft{font-size:11px}.fill .ft .n{font-family:var(--mono)}
+      .pill{border-radius:12px}.pill span{font:700 13px/1 var(--sans)}.pill .pc{font-family:var(--mono);border-left:1.5px dashed var(--rule)}
       `;
   function renderPanel(report) {
     closePanel();
@@ -1556,12 +1572,12 @@
     const order = report.unfilled.map((u, i) => i).sort((a, b) => report.unfilled[b].required - report.unfilled[a].required);
     sh.innerHTML = `<style>${UI_CSS}</style>
       <div class="wrap${isDark() ? " dark" : ""}">
-      <div class="p" role="dialog" aria-label="Formerly">
-        <div class="hd"><b>Formerly</b><span class="tag">${h(report.ats)}</span><button class="ib th" title="Theme: auto" aria-label="Switch theme">◐</button><button class="ib mn" title="Minimize" aria-label="Minimize">–</button><button class="ib x" title="Close" aria-label="Close">×</button></div>
+      <div class="p fill bp" role="dialog" aria-label="Formerly">
+        <div class="hd"><b>Formerly</b><span class="bpt">Check-in</span><span class="tag">${h(report.ats)}</span><button class="ib th" title="Theme: auto" aria-label="Switch theme">◐</button><button class="ib mn" title="Minimize" aria-label="Minimize">–</button><button class="ib x" title="Close" aria-label="Close">×</button></div>
         <div class="bar"><i style="width:0"></i></div>
         <div class="cr"><div class="cnt" aria-live="polite"></div>
         <button class="stk" hidden aria-label="Check every field before you submit"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50.0,1.0 57.1,9.6 66.8,4.0 70.5,14.5 81.5,12.5 81.4,23.6 92.4,25.5 88.5,36.0 98.3,41.5 91.0,50.0 98.3,58.5 88.5,64.0 92.4,74.5 81.4,76.4 81.5,87.5 70.5,85.5 66.8,96.0 57.1,90.4 50.0,99.0 42.9,90.4 33.2,96.0 29.5,85.5 18.5,87.5 18.6,76.4 7.6,74.5 11.5,64.0 1.7,58.5 9.0,50.0 1.7,41.5 11.5,36.0 7.6,25.5 18.6,23.6 18.5,12.5 29.5,14.5 33.2,4.0 42.9,9.6"/></svg><span>Check it →</span></button></div>
-        <div class="res"><span>Resume</span><select aria-label="Resume variant">${Object.keys(variants).map((v) => `<option value="${h(v)}"${v === (ATTACHED || report.variant) ? " selected" : ""}>${h(vLabel(v))}</option>`).join("")}</select></div>
+        <div class="res"><span>Seat</span><select aria-label="Resume variant">${Object.keys(variants).map((v) => `<option value="${h(v)}"${v === (ATTACHED || report.variant) ? " selected" : ""}>${h(vLabel(v))}</option>`).join("")}</select></div>
         <div class="att"></div>
         <div class="dup" role="status" hidden></div>
         <div class="msg" aria-live="polite">${h("Picked by " + (/manual/.test(report.reason) ? "you" : /posting/.test(report.reason) ? "the posting's wording" : /title/.test(report.reason) ? "the job title" : "default") + ". Change it above if it's wrong.")}</div>

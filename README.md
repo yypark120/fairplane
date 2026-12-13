@@ -92,7 +92,7 @@ extension/
   routing.json          title and wording rules for folder resumes
   profile.example.json  profile template
   popup.html/.js        fallback for pages extensions can't run on
-  theme.js, fonts/      theme bootstrap, Atkinson Hyperlegible Next and Fraunces for large numerals (both OFL)
+  theme.js, fonts/      theme bootstrap, IBM Plex Sans and Plex Mono, and Fraunces for large numerals (all OFL)
   vendor/pdfjs/         pdf.js 4.10.38 (Apache-2.0), used to read resume PDFs
 claude/                 snippets a browser-automation agent can run on a page to fill or verify (needs the automation setting)
 docs/screenshots/       README images
@@ -113,8 +113,8 @@ Adding an industry, a job site or a question is mostly a data change. See [CONTR
 
 ## Design
 
-The Applications page borrows from airport wayfinding. Its headline counts hang in a yellow overhead sign with black pictograms, as Schiphol's signs do; recent applications sit on a departures board; and the summary reads like a boarding pass. The rest is warm paper with a faint grain behind frosted glass, with an amber accent taken from the icon. Text is set in Atkinson Hyperlegible Next, a typeface designed for legibility at small sizes, and big numbers in Fraunces. Statuses are colored stamps. A passport-stamp sticker in the sidebar points at applications you started but haven't sent, a rosette marks an offer, and a luggage tag counts a streak of weeks with applications sent. The on-page button and panel are frosted paper. On Auto, the theme follows the page's own background rather than the system setting, because application forms are almost always white. With **Reduce transparency** turned on in the system settings, the glass becomes solid. Text meets WCAG 2.1 AA contrast in both themes, the panel and launcher work from the keyboard, and animation turns off when the system asks for reduced motion.
+The Applications page borrows from airport wayfinding. Its headline counts hang in a yellow overhead sign with black pictograms, as Schiphol's signs do; recent applications sit on a departures board; and the summary reads like a boarding pass. Opening an application shows it as a full boarding pass: you to the employer's three-letter code, the job's details in Plex Mono, and a tear-off stub with the status and actions. The toolbar panel is a boarding pass too, with the employer, role, pay and location read from the page, the resume as your seat, and a Dashboard button. The rest is warm paper with a faint grain behind frosted glass, with an amber accent taken from the icon. Text is set in IBM Plex Sans, with Plex Mono for ticket data such as dates and codes, and big numbers in Fraunces. Statuses are colored stamps. A passport-stamp sticker in the sidebar points at applications you started but haven't sent, a rosette marks an offer, and a luggage tag counts a streak of weeks with applications sent. The on-page button and panel are frosted paper. On Auto, the theme follows the page's own background rather than the system setting, because application forms are almost always white. With **Reduce transparency** turned on in the system settings, the glass becomes solid. Text meets WCAG 2.1 AA contrast in both themes, the panel and launcher work from the keyboard, and animation turns off when the system asks for reduced motion.
 
 ## License
 
-MIT. Atkinson Hyperlegible Next, Fraunces and Geist are under the SIL Open Font License 1.1. pdf.js is under the Apache License 2.0.
+MIT. IBM Plex and Fraunces are under the SIL Open Font License 1.1. pdf.js is under the Apache License 2.0.

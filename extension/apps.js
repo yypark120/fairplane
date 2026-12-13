@@ -165,11 +165,25 @@ $("#dStatus").innerHTML = statusOptions();
 $("#q").oninput = renderApps; $("#status").onchange = renderApps;
 $("#appList").onclick = (e) => { const b = e.target.closest(".item"); if (b) openApp(b.dataset.id); };
 let current = null;
+// A three-letter code for an employer, like an airport code: "West Monroe" -> WMO.
+const code3 = (name) => {
+  const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
+  if (!w.length) return "···";
+  const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
+  return c.toUpperCase().padEnd(3, "·");
+};
+function passHead(a) {
+  $("#dCode").textContent = $("#dCode2").textContent = code3(a.company);
+  $("#dCo").textContent = a.company || "Unknown employer";
+  const me = (M && (M.preferred_name || M.first_name)) || "You"; $("#dMe").textContent = me; $("#dMe2").textContent = me;
+  $("#dStamp").className = "st " + a.status; $("#dStamp").textContent = STATUS[a.status] || a.status;
+  const d = a.submitted || a.started; $("#dDate").textContent = d ? new Date(d).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "2-digit" }).toUpperCase() : "—";
+}
 function openApp(id) {
   const a = APPS.find((x) => x.id === id); if (!a) return; current = a;
   $("#dTitle").textContent = a.title || "Untitled role";
   $("#dMeta").textContent = metaLine(a);
-  renderInfo(a);
+  renderInfo(a); passHead(a);
   const qa = (a.answers || []).map((x) => `<div class="qa"><div class="q">${h(x.q)}</div><div class="a">${h(x.a)}</div></div>`).join("");
   $("#dBody").innerHTML = (a.cover_letter ? `<h2 style="margin-top:14px">Cover letter</h2><div class="qa"><div class="a">${h(a.cover_letter)}</div></div>` : "") +
     (qa ? `<h2 style="margin-top:14px">Answers sent</h2>${qa}` : `<p class="hint">No answers recorded. They're saved when you click the form's submit button.</p>`);
@@ -190,7 +204,7 @@ $("#dInfo").onchange = async (e) => {
   else { current.info = { ...(current.info || {}), [k]: v }; if (!v) delete current.info[k]; }
   current.updated = new Date().toISOString();
   await store.set({ apps: APPS }); renderApps();
-  $("#dMeta").textContent = metaLine(current);
+  $("#dMeta").textContent = metaLine(current); passHead(current);
 };
 const metaLine = (a) => [STATUS[a.status], a.submitted ? "submitted " + fmtDate(a.submitted) : "started " + fmtDate(a.started), a.variant && "resume: " + varName(a.variant), a.ats].filter(Boolean).join(" · ");
 const closeDrawer = () => { $("#drawer").hidden = $("#scrim").hidden = true; current = null; };
@@ -201,7 +215,7 @@ $("#dStatus").onchange = async () => {
   current.status = $("#dStatus").value; current.updated = new Date().toISOString();
   if (SENT.has(current.status) && !current.submitted) current.submitted = current.updated;
   await store.set({ apps: APPS }); renderApps();
-  $("#dMeta").textContent = metaLine(current);
+  $("#dMeta").textContent = metaLine(current); passHead(current);
 };
 $("#dDelete").onclick = async () => { if (!current || !confirm(`Delete ${current.title} at ${current.company}?`)) return; APPS = APPS.filter((a) => a !== current); await store.set({ apps: APPS }); closeDrawer(); renderApps(); };
 

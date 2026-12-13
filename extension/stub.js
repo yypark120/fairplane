@@ -56,13 +56,13 @@
       engine().then((api) => api.handlePage(e), (err) => (e.source || window).postMessage({ __jobAutofill: "result", id: d.id, error: String(err) }, "*"));
   });
 
-  // UI font (Geist, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
-  const loadFont = () => Promise.resolve(); // System font now.
-  const loadFontGeist = () => window.__jaFont || (window.__jaFont = chrome.runtime.sendMessage({ type: "font" }).then((r) => {
-    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Autofill Sans")) return;
-    const b = atob(r.b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-    const ff = new FontFace("Autofill Sans", u.buffer, { weight: "100 900" });
-    return ff.load().then(() => document.fonts.add(ff));
+  // UI font (IBM Plex, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
+  const loadFont = () => window.__jaFont || (window.__jaFont = chrome.runtime.sendMessage({ type: "font" }).then((r) => {
+    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Formerly Plex")) return;
+    const bytes = (b64) => { const b = atob(b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+    const faces = [new FontFace("Formerly Plex", bytes(r.b64), { weight: "100 700" })];
+    if (r.mono) faces.push(new FontFace("Formerly Plex Mono", bytes(r.mono), { weight: "500 700" }));
+    return Promise.all(faces.map((ff) => ff.load().then(() => document.fonts.add(ff))));
   }).catch(() => {}));
 
   // Theme follows the page, not the OS: ATS pages are almost always light, and dark glass over white reads as a black slab.
@@ -114,7 +114,7 @@
       :host{all:initial}
       .b{--glass:rgba(252,250,245,.86);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--rule:rgba(22,19,15,.12);--sh:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 14px 34px -10px rgba(60,40,10,.38);box-shadow:var(--sh);color:var(--ink);
         position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483646;display:flex;align-items:stretch;border-radius:999px;touch-action:none;background:linear-gradient(150deg,var(--sheen),transparent 45%),var(--glass);-webkit-backdrop-filter:blur(32px) saturate(1.9);backdrop-filter:blur(32px) saturate(1.9);border:1px solid var(--edge);box-shadow:var(--sh);color:var(--ink);
-        font:600 13px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;animation:in .4s cubic-bezier(.22,1,.36,1)}
+        font:600 13px/1 "Formerly Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;animation:in .4s cubic-bezier(.22,1,.36,1)}
       .b.dark{--glass:rgba(27,26,24,.86);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--rule:rgba(255,255,255,.12);--sh:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 14px 34px -10px rgba(0,0,0,.7)}
       .go .t{letter-spacing:-.01em}.go svg{color:#f5a524}
       @keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}

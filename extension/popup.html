@@ -1,12 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><script src="theme.js"></script><style>
-@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/AtkinsonHyperlegibleNext-Variable.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family: "IBM Plex Sans"; src: url(fonts/IBMPlexSans-Variable.woff2) format("woff2"); font-weight: 100 700; font-display: swap}@font-face{font-family: "IBM Plex Mono"; src: url(fonts/IBMPlexMono-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap}@font-face{font-family: "IBM Plex Mono"; src: url(fonts/IBMPlexMono-SemiBold.woff2) format("woff2"); font-weight: 600 700; font-display: swap}
 /* The toolbar popup mirrors the on-page glass launcher: warm frosted paper, a white sheen from the top-left, translucent wells. */
-:root{--paper:#f3eee4;--glass2:rgba(22,19,15,.055);--glass3:rgba(22,19,15,.1);--sheen:rgba(255,255,255,.7);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;--bad:#b8341b;--tint1:rgba(245,165,36,.16);--tint2:rgba(120,170,255,.12);--g:.09;--sans:"Atkinson Hyperlegible Next",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+:root{--paper:#f3eee4;--glass2:rgba(22,19,15,.055);--glass3:rgba(22,19,15,.1);--sheen:rgba(255,255,255,.7);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;--bad:#b8341b;--tint1:rgba(245,165,36,.16);--tint2:rgba(120,170,255,.12);--g:.09;--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#1b1a18;--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--sheen:rgba(255,255,255,.06);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--btn:#f3f0ea;--btnfg:#151413;--bad:#ff7b5e;--tint1:rgba(245,165,36,.08);--tint2:rgba(120,170,255,.07);--g:.05}}
 :root[data-theme=dark]{--paper:#1b1a18;--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--sheen:rgba(255,255,255,.06);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--btn:#f3f0ea;--btnfg:#151413;--bad:#ff7b5e;--tint1:rgba(245,165,36,.08);--tint2:rgba(120,170,255,.07);--g:.05}
 :root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html,body{overflow-x:hidden}
-body{font:420 13.5px/1.45 var(--sans);width:348px;max-width:348px;box-sizing:border-box;overflow-wrap:anywhere;margin:0;padding:16px 18px 14px;color:var(--ink);-webkit-font-smoothing:antialiased;position:relative;
+body{font:420 13.5px/1.45 var(--sans);width:352px;max-width:352px;box-sizing:border-box;overflow-wrap:anywhere;margin:0;padding:0 18px 0;color:var(--ink);-webkit-font-smoothing:antialiased;position:relative;
   background:linear-gradient(160deg,var(--sheen),transparent 42%),radial-gradient(120% 70% at 100% 100%,var(--tint1),transparent 60%),radial-gradient(90% 60% at 0% 100%,var(--tint2),transparent 60%),var(--paper)}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--g);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .hd{display:flex;align-items:center;gap:8px;margin-bottom:14px}.hd b{font-size:16px;font-weight:650;letter-spacing:-.02em;flex:1}.ver{font:500 11.5px var(--sans);color:var(--ink3);font-variant-numeric:tabular-nums}
@@ -30,14 +30,45 @@ ul{margin:4px 0 0;padding-left:16px} li{margin:2px 0}
 .lnk{font:inherit;font-weight:550;color:var(--ink2);background:none;border:0;box-shadow:none;border-radius:999px;padding:3px 6px;margin:-3px -6px;cursor:pointer}
 .lnk:hover{color:var(--ink);background:var(--glass2)}
 :focus-visible{outline:3px solid rgba(3,88,247,.4);outline-offset:1px}
+
+/* Boarding pass: amber header band, route from you to the employer's code, flight details in Plex Mono, a perforation above the actions and a barcode at the foot. */
+:root{--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace}
+.hd{background:#ffc24d;color:#16130f;margin:0 -18px 12px;padding:12px 18px 11px;border-bottom:1px solid rgba(22,19,15,.18)}
+.hd b{font-size:14px;font-weight:700;flex:none}.bpt{flex:1;font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.hd .ver{color:rgba(22,19,15,.6);font:600 10.5px var(--mono)}.hd .x{color:#16130f}.hd .x:hover{background:rgba(22,19,15,.1)}
+.route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:2px 0 10px}
+.route .end{display:flex;flex-direction:column;min-width:0}.route .to{text-align:right}
+.route small,.f small,.lab{font:600 9.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.route b{font:700 30px/1.05 var(--mono);letter-spacing:.02em}
+.route .end span{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plane{width:22px;height:22px;fill:var(--ink2);transform:rotate(45deg)}
+.f{display:flex;flex-direction:column;min-width:0;gap:1px}
+.f span{font:600 12.5px/1.3 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f.strong span{font:600 13.5px/1.3 var(--sans);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.f.wide{padding:8px 0;border-top:1px solid var(--rule)}
+.grid{display:grid;grid-template-columns:.8fr 1fr 1.2fr;gap:8px;padding:8px 0 2px;border-top:1px solid var(--rule)}
+.nof{margin:0;padding:8px 0;border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink2)}
+.lab{margin:12px 0 6px}.lab em{font:italic 500 11px var(--sans);letter-spacing:0;text-transform:none}
+.perf{position:relative;height:1px;margin:16px -18px 4px;border-top:1.5px dashed var(--rule)}
+.dashb{display:flex;align-items:center;width:100%;margin-top:10px;padding:10px 14px;border-radius:12px;text-align:left;font:inherit;box-shadow:0 0 0 1px var(--rule) inset}
+.dashb span{flex:1;display:flex;flex-direction:column}.dashb b{font:600 13.5px/1.2 var(--sans)}.dashb small{font-size:11.5px;color:var(--ink3)}.dashb i{font-style:normal;font-size:16px;color:var(--ink2)}
+.ft{border-top:0;margin-top:6px;padding-top:2px}
+.code{height:30px;margin:8px -18px 0;padding:10px 18px;box-sizing:content-box;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px,var(--ink) 12px 13px,transparent 13px 17px) content-box;opacity:.75}
 </style></head><body>
-<div class="hd"><b>Formerly</b><span class="ver" id="ver"></span><button class="x" id="x" title="Close" aria-label="Close">×</button></div>
-<div class="card" id="det"><span class="mut">Reading this page…</span></div>
-<span class="lab">Resume</span>
+<div class="hd"><b>Formerly</b><span class="bpt">Boarding pass</span><span class="ver" id="ver"></span><button class="x" id="x" title="Close" aria-label="Close">×</button></div>
+<div class="route"><div class="end"><small>From</small><b>YOU</b><span id="me">Applicant</span></div>
+  <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.5 9.5 12 9 4.5 11 4l4 7 6-1.5c1 0 1.6.6 1.5 1.3-.1.6-.6 1-1.2 1.1L15.5 13l-3.2 7-2 .5.6-6.5-6.6 3.8z"/></svg>
+  <div class="end to"><small>To</small><b id="code">···</b><span id="co">Reading this page…</span></div></div>
+<div id="det"><p class="nof">Reading this page…</p></div>
+<div class="grid"><div class="f"><small>Gate</small><span id="gate">—</span></div><div class="f"><small>Pay</small><span id="pay">—</span></div><div class="f"><small>Location</small><span id="loc">—</span></div></div>
+<span class="lab" id="seat">Seat · resume</span>
 <div class="row"><select id="v" aria-label="Resume"></select><button id="pv" title="Open this resume">Preview</button></div>
+<div class="perf" aria-hidden="true"></div>
 <button class="go" id="go"><span>Fill form</span><kbd>⌥⇧F</kbd></button>
 <div class="card" id="out" hidden style="margin-top:10px"></div>
 <p class="upd" id="upd" hidden></p>
-<div class="ft"><button class="lnk la" data-h="#apps">Applications</button><span>·</span><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
+<button class="dashb la" data-h="#apps"><span><b>Dashboard</b><small>Applications, replies and stats</small></span><i aria-hidden="true">→</i></button>
+<div class="ft"><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
+<div class="code" aria-hidden="true"></div>
 <script src="popup.js"></script>
 </body></html>

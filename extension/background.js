@@ -54,14 +54,15 @@ async function file(which, variant) {
   return { name, b64 };
 }
 
-let fontB64 = null;
+// The on-page button and panels use IBM Plex. Pages can't load extension files (and their font-src CSP
+// would block it anyway), so the bytes go over as base64 and become FontFaces in the page.
+let fontCache = null;
 async function font() {
-  if (!fontB64) {
-    const buf = new Uint8Array(await (await fetch(chrome.runtime.getURL("fonts/Geist-Variable.woff2"))).arrayBuffer());
-    let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-    fontB64 = btoa(s);
+  if (!fontCache) {
+    const b64 = async (f) => { const buf = new Uint8Array(await (await fetch(chrome.runtime.getURL(f))).arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(s); };
+    fontCache = { b64: await b64("fonts/IBMPlexSans-Variable.woff2"), mono: await b64("fonts/IBMPlexMono-SemiBold.woff2") };
   }
-  return { b64: fontB64 };
+  return fontCache;
 }
 
 const ENGINE = ["place.js", "track.js", "content.js"]; // helpers first, then the engine

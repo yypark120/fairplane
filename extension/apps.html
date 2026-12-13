@@ -149,11 +149,29 @@
 
 <!-- Detail drawer -->
 <div class="scrim" id="scrim" hidden></div>
-<aside class="drawer card" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
-  <div class="dh"><div><h2 id="dTitle"></h2><p class="hint" id="dMeta"></p></div><button class="ib" id="dClose" aria-label="Close">×</button></div>
-  <div class="jinfo" id="dInfo" aria-label="Job details"></div>
-  <div id="dBody"></div>
-  <div class="row"><a class="btn" id="dOpen" target="_blank" rel="noopener">Open posting</a><select id="dStatus" aria-label="Status"></select><span class="sp"></span><button class="btn danger" id="dDelete">Delete</button></div>
+<aside class="drawer card pass" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
+  <div class="pmain">
+    <div class="pband"><b>Formerly</b><span>Boarding pass</span><i class="sp"></i><span class="st" id="dStamp"></span></div>
+    <div class="proute">
+      <div class="end"><small>From</small><b>YOU</b><span id="dMe">Applicant</span></div>
+      <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.5 9.5 12 9 4.5 11 4l4 7 6-1.5c1 0 1.6.6 1.5 1.3-.1.6-.6 1-1.2 1.1L15.5 13l-3.2 7-2 .5.6-6.5-6.6 3.8z"/></svg>
+      <div class="end to"><small>To</small><b id="dCode"></b><span id="dCo"></span></div>
+    </div>
+    <div class="dh"><div><h2 id="dTitle"></h2><p class="hint" id="dMeta"></p></div></div>
+    <div class="jinfo" id="dInfo" aria-label="Job details"></div>
+    <div id="dBody"></div>
+  </div>
+  <div class="pstub">
+    <button class="ib" id="dClose" aria-label="Close">×</button>
+    <small>Passenger</small><b id="dMe2">You</b>
+    <small>To</small><b class="mono" id="dCode2"></b>
+    <small>Date</small><b class="mono" id="dDate"></b>
+    <label for="dStatus"><small>Status</small></label><select id="dStatus" aria-label="Status"></select>
+    <a class="btn" id="dOpen" target="_blank" rel="noopener">Open posting</a>
+    <span class="sp"></span>
+    <button class="btn danger" id="dDelete">Delete</button>
+    <div class="vcode" aria-hidden="true"></div>
+  </div>
 </aside>
 
 <!-- First-run setup -->

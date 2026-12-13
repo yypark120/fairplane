@@ -1414,13 +1414,13 @@
     mo.observe(document.documentElement, { childList: true, subtree: true });
     return mo;
   };
-  // UI font (Geist, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
-  const loadFont = () => Promise.resolve(); // System font now; the Geist loader below is unused.
-  const loadFontGeist = () => window.__jaFont || (window.__jaFont = chrome.runtime.sendMessage({ type: "font" }).then((r) => {
-    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Autofill Sans")) return;
-    const b = atob(r.b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-    const ff = new FontFace("Autofill Sans", u.buffer, { weight: "100 900" });
-    return ff.load().then(() => document.fonts.add(ff));
+  // UI font (IBM Plex, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
+  const loadFont = () => window.__jaFont || (window.__jaFont = chrome.runtime.sendMessage({ type: "font" }).then((r) => {
+    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Formerly Plex")) return;
+    const bytes = (b64) => { const b = atob(b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+    const faces = [new FontFace("Formerly Plex", bytes(r.b64), { weight: "100 700" })];
+    if (r.mono) faces.push(new FontFace("Formerly Plex Mono", bytes(r.mono), { weight: "500 700" }));
+    return Promise.all(faces.map((ff) => ff.load().then(() => document.fonts.add(ff))));
   }).catch(() => {}));
   let PANEL = null;
   const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1439,7 +1439,7 @@
       .wrap{--glass:rgba(252,250,245,.86);--glass2:rgba(22,19,15,.06);--glass3:rgba(22,19,15,.12);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--bad:#b8341b;--ok:#1f7a3a;--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;
         --shadow:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 20px 46px -12px rgba(60,40,10,.4);
         --blur:blur(28px) saturate(1.6);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-        --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
+        --sans:"Formerly Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:"Formerly Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
       .wrap.dark{--glass:rgba(27,26,24,.86);--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--bad:#ff7b5e;--ok:#6fd08c;--btn:#f3f0ea;--btnfg:#151413;
         --shadow:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 20px 46px -12px rgba(0,0,0,.7)}
       .p,.pill{position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483647;font:400 13px/1.45 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;
@@ -1487,6 +1487,34 @@
       @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
       @media (prefers-reduced-transparency:reduce){.p,.pill{background:var(--glass3);-webkit-backdrop-filter:none;backdrop-filter:none}}
       .p.launch{top:12px;bottom:auto;width:340px;padding-bottom:4px}
+      .p.bp{width:352px;border-radius:18px;padding-bottom:0}
+      .bp .hd{background:#ffc24d;color:#16130f;margin:0;padding:11px 14px 10px;gap:8px;border-bottom:1px solid rgba(22,19,15,.18)}
+      .bp .hd b{font:700 14px/1 var(--sans);letter-spacing:-.01em;flex:none}
+      .bp .bpt{flex:1;font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+      .bp .hd .ver{color:rgba(22,19,15,.6);font:600 10.5px var(--mono)}
+      .bp .hd .x{color:#16130f}.bp .hd .x:hover{background:rgba(22,19,15,.1)}
+      .bp .lb{padding:12px 16px 0}
+      .route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:2px 0 10px}
+      .route .end{display:flex;flex-direction:column;min-width:0}.route .to{text-align:right}
+      .route small,.f small{font:600 9.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+      .route b{font:700 30px/1.05 var(--mono);letter-spacing:.02em;color:var(--ink)}
+      .route .end span{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .plane{width:22px;height:22px;fill:var(--ink2);transform:rotate(45deg)}
+      .f{display:flex;flex-direction:column;min-width:0;gap:1px}
+      .f span{font:600 12.5px/1.3 var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .f.strong span{font:600 13.5px/1.3 var(--sans);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+      .f.wide{padding:8px 0;border-top:1px solid var(--rule)}
+      .grid{display:grid;grid-template-columns:.8fr 1fr 1.2fr;gap:8px;padding:8px 0 2px;border-top:1px solid var(--rule)}
+      .nof{margin:0;padding:8px 0;border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink2)}
+      .bp .lab{font:600 9.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:12px 0 6px}
+      .bp .lab em{font:italic 500 11px var(--sans);letter-spacing:0;text-transform:none}
+      .perf{position:relative;height:1px;margin:16px -16px 4px;border-top:1.5px dashed var(--rule)}
+      .dashb{display:flex;align-items:center;width:100%;margin-top:10px;padding:10px 14px;border:0;border-radius:12px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule) inset;color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+      .dashb:hover{background:var(--glass3)}
+      .dashb span{flex:1;display:flex;flex-direction:column}.dashb b{font:600 13.5px/1.2 var(--sans)}.dashb small{font-size:11.5px;color:var(--ink3)}
+      .dashb i{font-style:normal;font-size:16px;color:var(--ink2)}
+      .bp .lf.menus{border-top:0;margin-top:6px;padding-top:2px}
+      .code{height:30px;margin:8px -16px 0;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px,var(--ink) 12px 13px,transparent 13px 17px);opacity:.75;-webkit-mask:linear-gradient(90deg,transparent 16px,#000 16px calc(100% - 16px),transparent calc(100% - 16px));mask:linear-gradient(90deg,transparent 16px,#000 16px calc(100% - 16px),transparent calc(100% - 16px));border-top:10px solid transparent;border-bottom:10px solid transparent;box-sizing:content-box;background-clip:content-box}
       .lb{padding:2px 14px 10px;overflow:auto}
       .ver{font:500 11.5px var(--sans);color:var(--ink3);font-variant-numeric:tabular-nums}
       .seg{display:flex;padding:2px;border-radius:7px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule)}
@@ -1687,6 +1715,13 @@
     PANEL.renderDrafts(); PANEL.refresh();
   }
 
+  // A three-letter code for an employer, like an airport code: "West Monroe" -> WMO, "DwyerOmega" -> DWY.
+  const code3 = (name) => {
+    const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter((x) => x && !/^(inc|llc|ltd|corp|co|the|and|of|group)$/i.test(x));
+    if (!w.length) return "···";
+    const c = w.length >= 3 ? w.slice(0, 3).map((x) => x[0]).join("") : w.length === 2 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3);
+    return c.toUpperCase().padEnd(3, "·");
+  };
   // ---------- launcher (toolbar icon): a glass card on the page itself ----------
   let LAUNCHER = null;
   let LAUNCHER_HID_PILL = false; // the launcher tucks the on-page button away while it is open
@@ -1719,15 +1754,28 @@
     }
     const host = document.createElement("div"); host.id = "job-autofill-launcher";
     const sh = host.attachShadow({ mode: "open" });
-    sh.innerHTML = `<style>${UI_CSS}</style><div class="wrap${isDark() ? " dark" : ""}"><div class="p launch" role="dialog" aria-label="Formerly">
-      <div class="hd"><b>Formerly</b><span class="ver">${h(VERSION)}</span><button class="ib x" title="Close" aria-label="Close">×</button></div>
+    // The launcher is a boarding pass: you, flying to the employer, with the job's details as the flight's.
+    const T = TK();
+    const company = (APP && APP.company) || (T ? T.company() : "") || "";
+    const info = (APP && APP.info) || (T && T.jobInfo ? T.jobInfo() : {}) || {};
+    const role = ((det && det.title) || (APP && APP.title) || "").replace(company ? new RegExp("\\s+(at|@|-|–|—|\\|)\\s+" + company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".*$", "i") : /$^/, "");
+    const fld = (k, v, cls = "") => `<div class="f ${cls}"><small>${k}</small><span title="${h(v || "")}">${h(v || "—")}</span></div>`;
+    sh.innerHTML = `<style>${UI_CSS}</style><div class="wrap${isDark() ? " dark" : ""}"><div class="p launch bp" role="dialog" aria-label="Formerly">
+      <div class="hd"><b>Formerly</b><span class="bpt">Boarding pass</span><span class="ver">${h(VERSION)}</span><button class="ib x" title="Close" aria-label="Close">×</button></div>
       <div class="lb">
-        <div class="card">${det && det.variant ? `<div class="t" title="${h(det.title)}">${h(det.title || document.title)}</div><div class="m" style="margin-top:4px"><span class="stamp">${h(atsName(det.ats))}</span> Resume picked by ${h(why(det.reason))}</div>` : `<div class="m">No application form on this page yet. Fill form still tries the usual fields.</div>`}</div>
-        <span class="lab">Resume</span>
+        <div class="route"><div class="end"><small>From</small><b>YOU</b><span>${h(((profile.identity || {}).first_name) || "Applicant")}</span></div>
+          <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.5 9.5 12 9 4.5 11 4l4 7 6-1.5c1 0 1.6.6 1.5 1.3-.1.6-.6 1-1.2 1.1L15.5 13l-3.2 7-2 .5.6-6.5-6.6 3.8z"/></svg>
+          <div class="end to"><small>To</small><b>${h(code3(company))}</b><span title="${h(company)}">${h(company || "No employer found")}</span></div></div>
+        ${role ? fld("Role", role, "wide strong") : `<p class="m nof">No application form on this page yet. Fill form still tries the usual fields.</p>`}
+        <div class="grid">${fld("Gate", det ? atsName(det.ats) : "—")}${fld("Pay", info.pay)}${fld("Location", info.location || info.workplace)}</div>
+        <span class="lab">Seat · resume${det && det.variant ? ` <em>picked by ${h(why(det.reason))}</em>` : ""}</span>
         <div class="row"><select class="v" aria-label="Resume variant"><option value="auto">Auto${det && det.variant ? " → " + h(vLabel(det.variant)) : ""}</option>${Object.keys(variants).map((v) => `<option value="${h(v)}">${h(vLabel(v))}</option>`).join("")}</select><button class="btn pv" title="Open this resume PDF">Preview</button></div>
+        <div class="perf" aria-hidden="true"></div>
         <button class="go"><span>${PANEL ? "Fill form again" : "Fill form"}</span><kbd>⌥⇧F</kbd></button>
         ${prog}
-        <div class="lf menus"><button class="lnk la" data-h="#apps">Applications</button><span>·</span><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
+        <button class="dashb la" data-h="#apps"><span><b>Dashboard</b><small>Applications, replies and stats</small></span><i aria-hidden="true">→</i></button>
+        <div class="lf menus"><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
+        <div class="code" aria-hidden="true"></div>
       </div></div></div>`;
     const $ = (q) => sh.querySelector(q);
     const syncTheme = () => sh.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === THEME)));
@@ -1802,7 +1850,7 @@
     if (msg.type === "detect") {
       config().then(({ fieldmap: fm, routing }) => {
         const ats = detectAts(fm); const title = jobTitle(fm, ats);
-        sendResponse({ ats, title, ...route(routing, title, textOf(document.body)), frame: window === top ? "top" : "iframe" });
+        sendResponse({ ats, title, ...route(routing, title, textOf(document.body)), frame: window === top ? "top" : "iframe", ...((T) => ({ company: T ? T.company() : "", info: T && T.jobInfo ? T.jobInfo() : {} }))(TK()) });
       }, (e) => sendResponse({ error: String(e) }));
       return true;
     }

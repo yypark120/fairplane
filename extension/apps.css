@@ -315,6 +315,8 @@ body.dash main > section:not(#apps) { max-width: 860px; margin: 0 auto; }
 body.dash .bg { position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(40% 35% at 85% 8%, rgba(245, 165, 36, .16), transparent 70%), radial-gradient(35% 30% at 60% 95%, rgba(47, 111, 178, .08), transparent 70%), radial-gradient(30% 30% at 10% 60%, rgba(31, 122, 58, .06), transparent 70%); }
 body.dash .card { background: var(--glass-1); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border: 1px solid var(--hair); box-shadow: var(--soft); }
+/* The overlay already blurs the page, and a card inside it can't blur what the overlay covers, so glass would show the page through it. */
+body.dash .overlay .card { background: var(--surface-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* Buttons: glass pills with a hairline rim; the main action is amber. */
 .btn { height: 36px; padding: 0 16px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--hair-2); background: var(--glass-2); box-shadow: 0 1px 0 var(--rim) inset, 0 1px 2px rgba(60, 40, 10, .06); transition: background .15s, box-shadow .15s, transform .12s var(--ease); }

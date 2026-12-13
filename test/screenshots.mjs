@@ -56,6 +56,7 @@ async function shoot(scheme) {
     await page.close();
     page = await b.context.newPage();
     await page.goto(b.extUrl("apps.html#setup")); await wait(700);
+    await page.evaluate(() => document.activeElement?.blur()); // no keyboard focus ring in a still
     await save(page, "setup");
     await page.close();
     // The panel on an application, after one click.

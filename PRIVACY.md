@@ -15,7 +15,7 @@ All of it is kept in Chrome's extension storage on your computer.
 
 ## What leaves your computer
 
-Nothing. The extension makes no network requests. It has no server, account, analytics, telemetry or advertising, and the developer receives no data from it. Your information reaches an employer only when you submit an application form yourself, and the extension never clicks submit.
+Nothing you enter. The copy from the Chrome Web Store makes no network requests. A copy installed from GitHub makes one kind: up to twice a day it asks GitHub's public API (api.github.com) for the latest release version, so it can tell you an update is out. That request carries no profile, resume or application data; GitHub sees it the way it sees any web request, including your IP address. The extension has no server, account, analytics, telemetry or advertising, and the developer receives no data from it. Your information reaches an employer only when you submit an application form yourself, and the extension never clicks submit.
 
 ## Access to web pages
 

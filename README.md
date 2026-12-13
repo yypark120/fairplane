@@ -67,7 +67,7 @@ The store copy and a GitHub copy are separate extensions with separate data. To 
 ## Privacy
 
 - Your profile, resumes, applications log, saved answers and settings are stored in Chrome's extension storage on your computer. There is no account, server, analytics or telemetry.
-- The extension makes no network requests. Nothing you enter leaves your computer.
+- Nothing you enter leaves your computer. The store copy makes no network requests. A copy from GitHub asks GitHub for the latest release version up to twice a day, and sends nothing else.
 - Until you set up a profile, the extension fills nothing: it opens setup instead.
 - Web pages can't read the extension's files, and a page's scripts can't start a fill or read your answers. The exception is **Allow scripts on the page to start a fill** in Settings, for browser-automation tools. It's off by default.
 - When you install it, the extension can only run on the job sites listed above. The toolbar button and **⌥⇧F** work on any other page you use them on, through Chrome's per-click access.

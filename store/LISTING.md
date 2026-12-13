@@ -26,7 +26,7 @@ Set it up once from your resume. On an application page, click Fill form (or pre
 
 Works with the major job application systems and with most application forms on company career sites. The full list is on the project page.
 
-Private by design: everything stays in your browser. No account, no server, no analytics, and the extension makes no network requests. It uses no AI.
+Private by design: everything stays in your browser. No account, no server, no analytics, and this store version makes no network requests. It uses no AI.
 
 Free and open source (MIT): https://github.com/yypark120/updraft
 ```

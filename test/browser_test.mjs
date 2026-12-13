@@ -114,7 +114,7 @@ try {
   const statsText = await page.textContent("#statsBody");
   // Two sent (the submitted one and the one just moved to Interview), one moved forward.
   check(/Data analytics\s*2\s*1\s*1\s*0\s*50%/.test(statsText), "results table counts by resume", statsText);
-  check((await page.textContent("#sIv")).trim() === "1", "summary counts interviews");
+  check((await page.textContent("#overhead .sign[data-f=\"interview\"] b")).trim() === "1", "overhead sign counts interviews");
   await page.keyboard.press("Escape");
 
   // 8. Back up everything, wipe, restore.

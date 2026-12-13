@@ -69,21 +69,14 @@ function renderSummary() {
   const iv = APPS.filter((a) => a.status === "interview" || a.status === "offer").length;
   const offers = APPS.filter((a) => a.status === "offer").length;
   const open = real.filter((a) => a.status === "started").length;
-  $("#sTotal").textContent = real.length; $("#sSent").textContent = sent.length; $("#sHeard").textContent = heard; $("#sIv").textContent = iv;
-  $("#sTotalSub").textContent = open ? `${open} not sent yet` : "All sent";
-  $("#sSentSub").textContent = real.length ? `${Math.round((100 * sent.length) / real.length)}% sent` : "";
-  $("#sIvSub").textContent = offers ? `${offers} offer${offers > 1 ? "s" : ""}` : iv ? "No offers yet" : "None yet";
   // Reply rate: share of sent applications that heard anything back.
   const rate = sent.length ? Math.round((100 * heard) / sent.length) : 0;
-  $("#sRate").textContent = rate;
-  // Split-flap counters, one flap per digit.
-  for (const id of ["#sSent", "#sHeard", "#sIv", "#sRate"]) { const el = $(id), n = el.textContent; el.innerHTML = [...n].map((d) => `<i>${d}</i>`).join(""); el.setAttribute("aria-label", n); }
   $("#sClock").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  // The board's rows: the four most recent applications, like flights.
-  const LAMP = { started: "Not sent", attempted: "Check it", submitted: "Departed", oa: "Assessment", interview: "Interview", offer: "Offer", rejected: "Closed", withdrawn: "Withdrawn" };
-  const recent = [...real].sort((x, y) => new Date(y.submitted || y.started) - new Date(x.submitted || x.started)).slice(0, 4);
-  $("#sRows").innerHTML = recent.map((a) => `<button class="brow" data-id="${h(a.id)}"><span class="when">${h(new Date(a.submitted || a.started).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</span><span class="co">${h(a.company || "Unknown")}</span><span class="ro">${h(a.title || "")}</span><span class="lamp ${h(a.status)}">${h(LAMP[a.status] || a.status)}</span></button>`).join("");
-  $$("#sRows .brow").forEach((b) => (b.onclick = () => { const it = $(`#appList .item[data-id="${CSS.escape(b.dataset.id)}"]`); if (it) it.click(); }));
+  // Logbook entries: the five most recent applications.
+  const LAMP = { started: "Not sent", attempted: "Check it", submitted: "Sent", oa: "Assessment", interview: "Interview", offer: "Offer", rejected: "Closed", withdrawn: "Withdrawn" };
+  const recent = [...real].sort((x, y) => new Date(y.submitted || y.started) - new Date(x.submitted || x.started)).slice(0, 5);
+  $("#sRows").innerHTML = recent.map((a) => `<button class="lrow" data-id="${h(a.id)}"><span class="when">${h(new Date(a.submitted || a.started).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</span><span class="co">${h(a.company || "Unknown")}</span><span class="ro">${h(a.title || "")}</span><span class="ls ${h(a.status)}">${h(LAMP[a.status] || a.status)}</span></button>`).join("");
+  $$("#sRows .lrow").forEach((b) => (b.onclick = () => { const it = $(`#appList .item[data-id="${CSS.escape(b.dataset.id)}"]`); if (it) it.click(); }));
   // Stickers: a rosette when an offer is in, a tag for a run of weeks with at least one sent.
   $("#offerBadge").hidden = !offers;
   $("#offerText").textContent = offers > 1 ? `${offers} offers!` : "Offer!";
@@ -108,12 +101,13 @@ function renderSummary() {
     : `${sent.length} sent so far. Each one is logged here with the resume you used.`;
   // Pipeline: how many real applications sit at each stage, as colored bars.
   const stages = Object.keys(STATUS).map((k) => [k, real.filter((a) => a.status === k).length]).filter(([, n]) => n);
-  const top = Math.max(1, ...stages.map(([, n]) => n));
   $("#pipe").hidden = !stages.length;
-  $("#pipeRows").innerHTML = stages.map(([k, n]) => `<button class="prow" data-st="${k}" title="Show ${h(STATUS[k]).toLowerCase()} applications"><span class="st ${k}">${h(STATUS[k])}</span><span class="pb"><i class="${k}" style="width:${Math.max(4, Math.round((n / top) * 100))}%"></i></span><b>${n}</b></button>`).join("");
+  // One bar split by stage, with a legend that filters the list.
+  $("#pipeRows").innerHTML = `<div class="sbar" aria-hidden="true">${stages.map(([k, n]) => `<i class="${k}" style="flex:${n}"></i>`).join("")}</div>` +
+    `<div class="lgd">${stages.map(([k, n]) => `<button class="prow ${k}" data-st="${k}" title="Show ${h(STATUS[k]).toLowerCase()} applications">${h(STATUS[k])}<b>${n}</b></button>`).join("")}</div>`;
   $$("#pipeRows .prow").forEach((b) => (b.onclick = () => { $("#status").value = b.dataset.st; renderApps(); }));
-  // Boarding-pass fields: what to do next first, then the numbers behind it.
-  const fields = [["Not sent", open], ["Sent this week", counts[7]], ["Streak", streak ? `${streak} wk` : "—"], ["Reply rate", `${rate}%`]];
+  // Totals line, as at the foot of a logbook page.
+  const fields = [["Entries", real.length], ["Sent", sent.length], ["Not sent", open], ["This week", counts[7]], ["Replied", `${rate}%`]];
   $("#sFields").innerHTML = fields.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
   // Overhead sign: the four places an application can be, like the hanging signs over a concourse.
   const ICON = {

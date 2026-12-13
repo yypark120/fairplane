@@ -744,6 +744,69 @@ body.dash .bg { background:
 .fids.tixh span:first-child { text-align: left; }
 @media (max-width: 640px) { .item.tix { --stub: 108px; grid-template-columns: 70px minmax(0, 1fr) var(--stub); } .item.tix .to b { font-size: 18px; } }
 /* "Final call" on the gate sign for applications started but not sent, blinking slowly like a departures board. */
-.sign .fc { flex: none; display: inline-block; padding: 2px 6px; border-radius: 4px; background: #16130f; color: #ffc24d; font: 700 10px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; animation: finalCall 1.6s steps(1, end) infinite; }
-@keyframes finalCall { 50% { opacity: .35; } }
+.sign .fc { flex: none; display: inline-block; padding: 2px 6px; border-radius: 4px; background: #16130f; color: #ffc24d; font: 700 10px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; animation: finalCall 3.2s ease-in-out infinite; }
+@keyframes finalCall { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .sign .fc { animation: none; } }
+
+/* ---------- Logbook: the numbers side of the Applications page ---------- */
+/* A ruled ledger page rather than more airport signage: column heads in Plex Mono, hairline rules,
+   a double rule above the totals, and remarks in the author's own words. */
+.side > .log { grid-column: 1 / -1; position: relative; padding: 0; overflow: visible; }
+.log .lhd { display: flex; align-items: center; gap: 9px; padding: 14px 18px 11px; border-bottom: 3px double var(--hair-2); }
+.log .lhd svg { width: 20px; height: 20px; fill: none; stroke: var(--text2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.log .lhd h2 { margin: 0; font-size: 15px; }
+.log .lhd #sClock { margin-left: 4px; font: 500 12px/1 var(--mono); color: var(--text2); }
+.log .lcols, .log .lrow { display: grid; grid-template-columns: 78px minmax(70px, .9fr) minmax(0, 1.3fr) 96px; }
+.log .lcols span, .log small { font: 600 10px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text2); }
+.log .lcols span { padding: 8px 10px 6px; border-bottom: 1px solid var(--hair-2); }
+.log .lcols span + span, .log .lrow > span + span { border-left: 1px solid var(--hair); }
+.log .lcols span:first-child, .log .lrow > span:first-child { padding-left: 18px; }
+.log .lrow { width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--hair); background: none; font: inherit; font-size: 13px; color: var(--text); text-align: left; cursor: pointer; }
+.log .lrow > span { padding: 8px 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log .lrow:hover { background: var(--fill); }
+.log .lrow .when { font: 500 12px/1.45 var(--mono); color: var(--text2); }
+.log .lrow .co { font-weight: 650; }
+.log .lrow .ro { color: var(--text2); }
+.log .ls { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; color: var(--c, var(--text2)); }
+.log .ls::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ls.started, .prow.started, .sbar .started { --c: var(--c-started); } .ls.attempted, .prow.attempted, .sbar .attempted { --c: var(--c-attempted); }
+.ls.submitted, .prow.submitted, .sbar .submitted { --c: var(--c-submitted); } .ls.oa, .prow.oa, .sbar .oa { --c: var(--c-oa); }
+.ls.interview, .prow.interview, .sbar .interview { --c: var(--c-interview); } .ls.offer, .prow.offer, .sbar .offer { --c: var(--c-offer); }
+.ls.rejected, .prow.rejected, .sbar .rejected { --c: var(--c-rejected); } .ls.withdrawn, .prow.withdrawn, .sbar .withdrawn { --c: var(--c-withdrawn); }
+.log .ltot { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 3px double var(--hair-2); margin-top: 10px; border-bottom: 1px solid var(--hair); }
+.log .ltot > div { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 9px; min-width: 0; }
+.log .ltot > div:first-child { padding-left: 18px; }
+.log .ltot > div + div { border-left: 1px solid var(--hair); }
+.log .ltot b { font: 700 18px/1.1 var(--ui); font-variant-numeric: tabular-nums; }
+.log .remarks { display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--hair); font-size: 14px; font-weight: 550; line-height: 1.4; }
+.log .remarks small { flex: none; }
+.log .junk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 9px 18px; border-bottom: 1px solid var(--hair); font-size: 12.5px; color: var(--text2); }
+.log .junk > span:first-child { flex: 1 1 200px; }
+.log .junk .acts { display: flex; gap: 8px; }
+.log .junk .btn { height: 28px; padding: 0 12px; font-size: 12.5px; }
+.log .lsplit { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.log .lsplit > div { padding: 10px 18px 14px; min-width: 0; }
+.log .lsplit > div + div { border-left: 1px solid var(--hair); }
+.log .lsh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.log .lsh span { font-size: 11.5px; color: var(--gray); }
+.log .bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; height: 112px; align-items: end; }
+.log .sbar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: var(--fill); }
+.log .sbar i { min-width: 4px; background: var(--c); }
+.log .lgd { display: flex; flex-direction: column; margin-top: 8px; }
+.log .prow { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 5px 0; border: 0; border-bottom: 1px dashed var(--hair); border-radius: 0; background: none; font: 600 13px/1.2 var(--ui); color: var(--text); text-align: left; cursor: pointer; }
+.log .prow:last-child { border-bottom: 0; }
+.log .prow::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+.log .prow b { margin-left: auto; font: 600 13px/1 var(--mono); }
+.log .prow:hover { color: var(--c); background: none; }
+.log .tag { right: 14px; top: -16px; left: auto; bottom: auto; }
+.log .rosette { right: 130px; top: -26px; left: auto; bottom: auto; transform: rotate(9deg); }
+@media (max-width: 520px) { .log .ltot { grid-template-columns: repeat(3, minmax(0, 1fr)); } .log .lsplit { grid-template-columns: 1fr; } .log .lsplit > div + div { border-left: 0; border-top: 1px solid var(--hair); } }
+
+/* The boarding pass stays opaque in both themes; the dashboard's glass behind it made dark mode hard to read. */
+body.dash .drawer.pass { background: var(--surface-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pass .jinfo { background: var(--surface2); }
+.pband .st { color: #16130f; background: rgba(255, 255, 255, .8); border-color: rgba(22, 19, 15, .25); box-shadow: none; }
+:root[data-theme="dark"] .pstub { background: #24211c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pstub { background: #24211c; } }
+:root[data-theme="dark"] .pass .jf input::placeholder { opacity: .8; }
+.log #weeks { display: flex; flex-direction: column; } .log #weeks .bars { flex: 1; height: auto; min-height: 112px; }

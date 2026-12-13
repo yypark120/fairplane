@@ -928,7 +928,13 @@
   function recordApp(report) {
     const T = TK(); if (!T) return;
     const company = T.company();
-    APP = { key: T.jobKey(location.href), url: location.href.split("#")[0], host: location.hostname, company, companyKey: T.companyKey(company), title: T.clean(report.title || document.title).replace(/^job application for\s+/i, "").replace(new RegExp("\\s+(at|@|-|–|—|\\|)\\s+" + company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".*$", "i"), "").slice(0, 160), ats: report.ats, variant: ATTACHED || report.variant };
+    const jp = T.jobPosting ? T.jobPosting() : null;
+    const info = T.jobInfo ? T.jobInfo() : {};
+    APP = { key: T.jobKey(location.href), url: location.href.split("#")[0], host: location.hostname, company, companyKey: T.companyKey(company), title: T.clean(report.title || document.title).replace(/^job application for\s+/i, "").replace(company ? new RegExp("\\s+(at|@|-|–|—|\\|)\\s+" + company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".*$", "i") : /$^/, "").slice(0, 160), ats: report.ats, variant: ATTACHED || report.variant, info };
+    // "Acme - Analyst Intern Application | Handshake" -> "Analyst Intern"
+    if (company) APP.title = APP.title.replace(new RegExp("^" + company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[-–—|:]\\s*", "i"), "");
+    APP.title = APP.title.replace(/\s+[|–—-]\s+(handshake|linkedin|indeed|glassdoor|ziprecruiter|wellfound|simplify|careers?|jobs?)\s*$/i, "").replace(/\s+application$/i, "") || APP.title;
+    if (jp && jp.title && (!APP.title || /^(job application|application|apply)/i.test(APP.title) || APP.title.length > 120)) APP.title = T.clean(jp.title).slice(0, 160);
     chrome.runtime.sendMessage({ type: "app-start", app: APP }).catch(() => {});
     chrome.runtime.sendMessage({ type: "app-dupes", app: APP }).then((d) => { if (PANEL && PANEL.showDupes) PANEL.showDupes(d || []); }).catch(() => {});
   }
@@ -1430,28 +1436,29 @@
   }
   const UI_CSS = `
       :host{all:initial}
-      .wrap{--glass:rgba(250,250,252,.74);--glass2:rgba(118,118,128,.1);--glass3:rgba(118,118,128,.18);--edge:rgba(255,255,255,.7);--sheen:rgba(255,255,255,.55);--ink:#1d1d1f;--ink2:#424245;--ink3:#6e6e73;--rule:rgba(0,0,0,.09);--bad:#c0392b;--btn:#1d1d1f;--btnfg:#fff;
-        --shadow:0 0 0 .5px rgba(0,0,0,.1),0 1px 0 rgba(255,255,255,.8) inset,0 18px 44px -10px rgba(20,20,50,.3);
-        --blur:blur(28px) saturate(1.9);
+      .wrap{--glass:rgba(252,250,245,.86);--glass2:rgba(22,19,15,.06);--glass3:rgba(22,19,15,.12);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--bad:#b8341b;--ok:#1f7a3a;--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;
+        --shadow:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 20px 46px -12px rgba(60,40,10,.4);
+        --blur:blur(28px) saturate(1.6);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
-      .wrap.dark{--glass:rgba(38,38,44,.74);--glass2:rgba(118,118,128,.24);--glass3:rgba(118,118,128,.36);--edge:rgba(255,255,255,.12);--sheen:rgba(255,255,255,.07);--ink:#f5f5f7;--ink2:#d1d1d6;--ink3:#aeaeb2;--rule:rgba(255,255,255,.1);--bad:#ff8a80;--btn:#f5f5f7;--btnfg:#1c1c1e;
-        --shadow:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.08) inset,0 18px 44px -10px rgba(0,0,0,.65)}
+      .wrap.dark{--glass:rgba(27,26,24,.86);--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--bad:#ff7b5e;--ok:#6fd08c;--btn:#f3f0ea;--btnfg:#151413;
+        --shadow:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 20px 46px -12px rgba(0,0,0,.7)}
       .p,.pill{position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483647;font:400 13px/1.45 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;
-        background:linear-gradient(160deg,var(--sheen),transparent 40%),var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:var(--shadow)}.p .bar i,.lbar i{background:#f5a524}
-      .p{width:348px;max-height:min(72vh,640px);display:flex;flex-direction:column;border-radius:16px;overflow:hidden;animation:in .25s var(--ease)}
+        background:var(--grain),linear-gradient(160deg,var(--sheen),transparent 40%),var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:var(--shadow)}.p .bar i,.lbar i{background:#f5a524}
+      .p{width:348px;max-height:min(72vh,640px);display:flex;flex-direction:column;border-radius:22px;overflow:hidden;animation:in .25s var(--ease)}
+      .hd{cursor:grab;touch-action:none}.p.launch .hd{cursor:default}
       @keyframes in{from{opacity:0;transform:translateY(6px)}}
       .hd{display:flex;align-items:center;gap:8px;padding:13px 12px 9px 16px}.hd b{flex:1;font-size:14px;font-weight:600;letter-spacing:-.01em}
       .tag{font:600 12px/1.2 var(--sans);color:var(--ink2);font-weight:400;color:var(--ink3)}
       .ib{border:0;background:none;color:var(--ink3);font:500 17px/1 var(--sans);cursor:pointer;padding:4px 7px;border-radius:8px;transition:background .2s var(--ease)}.ib:hover{background:var(--glass2);color:var(--ink)}
-      .bar{height:3px;margin:0 16px;background:var(--rule);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:999px;transition:width .5s var(--ease)}
+      .bar{height:4px;margin:0 16px;background:var(--rule);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:999px;transition:width .5s var(--ease)}
       .cnt{padding:8px 16px 4px;color:var(--ink2)}.cnt b{color:var(--ink);font-weight:600}.cnt .n{font-variant-numeric:tabular-nums}.cnt .r{color:var(--bad);font-weight:600}
       .res{display:flex;align-items:center;gap:8px;padding:6px 16px 12px;border-bottom:1px solid var(--rule)}
       .res span{font:600 12px/1.2 var(--sans);color:var(--ink2)}
-      .res select{flex:1;min-width:0;font:600 13px var(--sans);color:var(--ink);background:var(--glass2);border:0;box-shadow:0 0 0 1px var(--rule);border-radius:7px;padding:7px 8px;cursor:pointer}
+      .res select{flex:1;min-width:0;font:600 13px var(--sans);color:var(--ink);background:var(--glass2);border:0;box-shadow:0 0 0 1px var(--rule);border-radius:999px;padding:7px 11px;cursor:pointer}
       .res select option{color:#16130f;background:#fff}
       .msg{padding:8px 16px 0;color:var(--ink3);font-size:12px}.msg:empty{display:none}.msg.bad{color:var(--bad)}
       .att{padding:6px 16px 0;color:var(--ink2);font-size:12px}.att:empty{display:none}.att b{color:var(--ink);font-weight:600}
-      .dup{margin:8px 12px 0;padding:8px 10px;border-radius:7px;background:rgba(180,83,42,.1);box-shadow:0 0 0 1px rgba(180,83,42,.35) inset;color:var(--ink);font-size:12px;line-height:1.4}.dup b{font-weight:600;color:var(--bad)}
+      .dup{margin:8px 12px 0;padding:9px 12px;border-radius:14px;background:rgba(180,83,42,.1);box-shadow:0 0 0 1px rgba(180,83,42,.35) inset;color:var(--ink);font-size:12px;line-height:1.4}.dup b{font-weight:600;color:var(--bad)}
       .rem{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:var(--ink2);cursor:pointer}.rem input{margin:0;accent-color:var(--ink)}.need li:not(.done) .rem{display:none}
       .lnk{font:inherit;font-weight:500;color:var(--ink2);background:none;border:0;border-radius:5px;padding:2px 4px;margin:-2px -4px;text-decoration:none;cursor:pointer;transition:color .15s var(--ease),background .15s var(--ease)}
       .ft .lnk{margin:-2px 0}
@@ -1466,14 +1473,14 @@
       li .q{flex:1;min-width:0;font-weight:500;letter-spacing:-.01em}li .w{display:block;font-weight:400;font-size:12px;letter-spacing:0;color:var(--ink3)}
       li.done .d{color:var(--ink3)}li.done .q{color:var(--ink3);text-decoration:line-through;text-decoration-color:var(--rule)}
       details li{cursor:default}details li:hover{background:none}details li .d{color:var(--ink3)}
-      .chk{margin:8px 16px 2px;padding:11px 12px;border-radius:12px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule)}.chk:empty{display:none}
+      .chk{margin:8px 16px 2px;padding:11px 13px;border-radius:16px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule)}.chk:empty{display:none}
       .chk .ok,.chk .bad{font-weight:600;letter-spacing:0}.chk .ok{color:var(--ink)}.chk .bad{color:var(--bad)}.chk li{padding:4px 0}.chk li:hover{background:none}
       .act{display:flex;gap:6px;padding:10px 12px 10px;border-top:1px solid var(--rule)}
-      .act button{flex:1 1 auto;white-space:nowrap;font:600 12.5px/1.2 var(--sans);padding:9px 8px;border-radius:7px;border:0;background:var(--glass2);color:var(--ink);box-shadow:0 0 0 1px var(--rule);cursor:pointer;transition:transform .2s var(--ease),background .2s var(--ease)}
+      .act button{flex:1 1 auto;white-space:nowrap;font:600 12.5px/1.2 var(--sans);padding:9px 10px;border-radius:999px;border:0;background:var(--glass2);color:var(--ink);box-shadow:0 0 0 1px var(--rule);cursor:pointer;transition:transform .2s var(--ease),background .2s var(--ease)}
       .act button:hover{background:var(--glass3)}.act button:active{transform:none}
       .act .pri{background:var(--btn);color:var(--btnfg);box-shadow:none}.act .pri:hover{background:var(--btn);opacity:.9}
       .ft{padding:0 16px 11px;font-size:11.5px;color:var(--ink3)}.ft .n{font-variant-numeric:tabular-nums}
-      .pill{display:none;align-items:stretch;padding:0;border-radius:12px;cursor:pointer;font-weight:600;overflow:hidden;color:var(--ink)}
+      .pill{display:none;align-items:stretch;padding:0;border-radius:999px;touch-action:none;cursor:pointer;font-weight:600;overflow:hidden;color:var(--ink)}
       .pill span{padding:10px 12px 10px 14px}.pill .pc{padding:10px 14px 10px 12px;border-left:1px solid var(--rule);font:600 12px/1.2 var(--sans);font-variant-numeric:tabular-nums;display:flex;align-items:center}
       .min .p{display:none}.min .pill{display:flex}
       button:focus-visible,select:focus-visible,li:focus-visible{outline:3px solid rgba(10,100,214,.45);outline-offset:1px}
@@ -1481,7 +1488,7 @@
       @media (prefers-reduced-transparency:reduce){.p,.pill{background:var(--glass3);-webkit-backdrop-filter:none;backdrop-filter:none}}
       .p.launch{top:12px;bottom:auto;width:340px;padding-bottom:4px}
       .lb{padding:2px 14px 10px;overflow:auto}
-      .ver{font:500 11px var(--mono);color:var(--ink3)}
+      .ver{font:500 11.5px var(--sans);color:var(--ink3);font-variant-numeric:tabular-nums}
       .seg{display:flex;padding:2px;border-radius:7px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule)}
       .seg button{border:0;background:none;padding:4px 8px;font:600 11px/1 var(--sans);color:var(--ink3);border-radius:7px;cursor:pointer}
       .seg button:hover{color:var(--ink)}.seg button[aria-pressed=true]{background:var(--glass3);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
@@ -1502,6 +1509,13 @@
       .dr button{font:600 11.5px/1 var(--sans);border:0;border-radius:8px;padding:5px 9px;cursor:pointer;background:var(--glass3);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
       .dr button.ins{background:var(--btn);color:var(--btnfg);box-shadow:none}
       .draft{display:block;margin-top:5px;padding:7px 9px;border-radius:7px;background:var(--glass2);box-shadow:0 0 0 1px var(--rule);font-size:12px;line-height:1.45;color:var(--ink2);white-space:pre-wrap;max-height:120px;overflow:auto;cursor:text}
+      [hidden]{display:none!important}
+      .cr{display:flex;align-items:center}.cr .cnt{flex:1;min-width:0}
+      .stk{position:relative;flex:none;width:60px;height:60px;margin:-4px 14px -8px 0;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer;transform:rotate(9deg);transition:transform .25s var(--ease);filter:drop-shadow(0 2px 0 rgba(60,40,10,.18));z-index:2}
+      .stk:hover{transform:rotate(2deg) scale(1.06)}.stk svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--brand)}
+      .stk span{position:relative;font:700 11px/1.05 var(--sans);color:#16130f;text-align:center;max-width:44px;letter-spacing:-.01em}
+      .stamp{display:inline-block;font:600 11px/1.3 var(--sans);padding:0 6px;border-radius:5px;box-shadow:0 0 0 1.25px currentColor inset;color:var(--ink2);margin-right:3px}
+      .lb .card{border-radius:16px}.lb .row select,.lb .btn{border-radius:999px}.go{border-radius:999px!important}.lf.menus{justify-content:flex-start;gap:8px}
       .st .sp{flex:1}.st button{font:600 11px/1 var(--sans);letter-spacing:.02em;text-transform:none;border:0;border-radius:7px;padding:4px 8px;cursor:pointer;background:var(--glass3);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
       `;
   function renderPanel(report) {
@@ -1517,7 +1531,8 @@
       <div class="p" role="dialog" aria-label="Formerly">
         <div class="hd"><b>Formerly</b><span class="tag">${h(report.ats)}</span><button class="ib th" title="Theme: auto" aria-label="Switch theme">◐</button><button class="ib mn" title="Minimize" aria-label="Minimize">–</button><button class="ib x" title="Close" aria-label="Close">×</button></div>
         <div class="bar"><i style="width:0"></i></div>
-        <div class="cnt" aria-live="polite"></div>
+        <div class="cr"><div class="cnt" aria-live="polite"></div>
+        <button class="stk" hidden aria-label="Check every field before you submit"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50.0,1.0 57.1,9.6 66.8,4.0 70.5,14.5 81.5,12.5 81.4,23.6 92.4,25.5 88.5,36.0 98.3,41.5 91.0,50.0 98.3,58.5 88.5,64.0 92.4,74.5 81.4,76.4 81.5,87.5 70.5,85.5 66.8,96.0 57.1,90.4 50.0,99.0 42.9,90.4 33.2,96.0 29.5,85.5 18.5,87.5 18.6,76.4 7.6,74.5 11.5,64.0 1.7,58.5 9.0,50.0 1.7,41.5 11.5,36.0 7.6,25.5 18.6,23.6 18.5,12.5 29.5,14.5 33.2,4.0 42.9,9.6"/></svg><span>Check it →</span></button></div>
         <div class="res"><span>Resume</span><select aria-label="Resume variant">${Object.keys(variants).map((v) => `<option value="${h(v)}"${v === (ATTACHED || report.variant) ? " selected" : ""}>${h(vLabel(v))}</option>`).join("")}</select></div>
         <div class="att"></div>
         <div class="dup" role="status" hidden></div>
@@ -1529,7 +1544,7 @@
           ${report.filled.length ? `<details><summary>Filled (${report.filled.length})</summary><ul>${report.filled.map((f) => `<li><span class="d">✓</span><span class="q">${h(f.q.slice(0, 70))}<span class="w">${h(f.value)}</span></span></li>`).join("")}</ul></details>` : ""}
         </div>
         <div class="act"><button class="pri nx" title="Alt+Shift+N">Next field</button><button class="fa" title="Fill the form again (⌥⇧F): refills empty fields and re-attaches a removed resume">Fill again</button><button class="vf" title="Re-read every filled field and list required fields still empty">Check fields</button><button class="un" title="Put every field back the way it was before the last fill">Undo</button></div>
-        <div class="ft"><span class="n">${report.step > 1 ? `Step ${report.step} · ` : ""}${report.ms} ms</span> · Never submits. <button class="lnk apps">Applications</button></div>
+        <div class="ft"><span class="n">${report.step > 1 ? `Step ${report.step} · ` : ""}${report.ms} ms</span> · Formerly never clicks Submit. <button class="lnk apps">Applications</button></div>
       </div>
       <button class="pill" aria-label="Open Formerly"><span>Formerly</span><b class="pc"></b></button>
       </div>`;
@@ -1548,7 +1563,8 @@
       });
       const total = report.filled.length + report.unfilled.length, done = report.filled.length + doneN, left = report.unfilled.length - doneN;
       $(".bar i").style.width = (total ? Math.round((100 * done) / total) : 100) + "%";
-      $(".cnt").innerHTML = left ? `<b class="n">${done}/${total}</b> done · ${left} left${reqLeft ? ` · <span class="r">${reqLeft} required</span>` : ""}` : `<b>All ${total} done.</b> Run “Check fields”.`;
+      $(".cnt").innerHTML = left ? `<b class="n">${done}/${total}</b> done · ${left} left${reqLeft ? ` · <span class="r">${reqLeft} required</span>` : ""}` : `<b>All ${total} filled.</b> Give it a read.`;
+      $(".stk").hidden = !!left || !!(PANEL && PANEL.checked);
       $(".pc").textContent = left ? `${left} left` : "✓"; $(".pc").style.color = reqLeft ? "var(--bad)" : "var(--ok)";
       try { chrome.runtime.sendMessage({ type: "progress", done, total, left: report.unfilled.filter((u) => !isFilled(u)).map((u) => u.q.slice(0, 60)) }); } catch (e) {}
     };
@@ -1611,8 +1627,9 @@
       const v = verify(); const empties = requiredEmpty();
       for (const u of report.unfilled) { const el = (u.els && u.els[0]) || u.el; if (u.required && !isFilled(u) && !empties.some((x) => x.el === el)) empties.push({ el, q: u.q.replace(/\s*\*\s*$/, "") }); }
       PANEL.empties = empties; const ok = !v.mismatches.length && !empties.length;
+      PANEL.checked = ok && !v.page_errors.length; $(".stk").hidden = true;
       const box = $(".chk");
-      if (ok && !v.page_errors.length) box.innerHTML = `<span class="ok">Ready.</span> ${v.checked} filled fields unchanged, no required field empty. Submit when you're happy with it.`;
+      if (ok && !v.page_errors.length) box.innerHTML = `<span class="ok">Ready to send.</span> ${v.checked} filled fields are unchanged and nothing required is empty. Submit when you're happy with it.`;
       else box.innerHTML = `<span class="bad">Fix these first.</span><ul>${v.mismatches.map((m) => `<li><span class="d">!</span><span class="q">${h(m.q)}<span class="w">${h(m.why || `expected “${m.expected}”, now “${m.now}”`)}</span></span></li>`).join("")}${empties.map((x, i) => `<li tabindex="0" data-e="${i}"><span class="d">*</span><span class="q">${h(x.q)}<span class="w">required, empty</span></span></li>`).join("")}${v.page_errors.map((t) => `<li><span class="d">!</span><span class="q">${h(t)}<span class="w">page error</span></span></li>`).join("")}</ul>`;
       box.scrollIntoView({ block: "nearest" });
     };
@@ -1644,6 +1661,10 @@
     };
     host.style.setProperty("--ja-bottom", bottomOffset() + "px");
     document.documentElement.appendChild(host);
+    $(".stk").onclick = () => $(".vf").click();
+    // Same spot as the on-page button; drag the header (or the minimized pill) to move it.
+    const P = window.__jaPlace;
+    if (P) { const off = bottomOffset(); P.track($(".p"), off); P.track($(".pill"), off); P.draggable($(".p"), $(".hd"), sh, off); P.draggable($(".pill"), $(".pill"), sh, off); }
     if (window.__jobAutofillPill) window.__jobAutofillPill.hide(); else { const pill = document.getElementById("job-autofill-pill"); if (pill) pill.remove(); }
     refresh();
   }
@@ -1694,33 +1715,24 @@
     let prog = "";
     if (PANEL) {
       const r = PANEL.report, left = r.unfilled.filter((u) => !isFilled(u)), total = r.filled.length + r.unfilled.length, done = total - left.length;
-      prog = `<div class="card"><div><b>${done}/${total}</b> done · ${h(vLabel(r.variant))}</div><div class="lbar"><i style="width:${total ? Math.round(100 * done / total) : 100}%"></i></div>${left.length ? `<div class="m">Still needs you:</div><ul>${left.slice(0, 5).map((u) => `<li>${h(u.q.replace(/\s*\*\s*$/, "").slice(0, 60))}</li>`).join("")}${left.length > 5 ? `<li class="m">+${left.length - 5} more</li>` : ""}</ul>` : `<div class="m">All filled. Run “Check fields” in the panel.</div>`}</div>`;
+      prog = `<div class="card"><div><b>${done}/${total}</b> done · ${h(vLabel(r.variant))}</div><div class="lbar"><i style="width:${total ? Math.round(100 * done / total) : 100}%"></i></div>${left.length ? `<div class="m">Still needs you:</div><ul>${left.slice(0, 5).map((u) => `<li>${h(u.q.replace(/\s*\*\s*$/, "").slice(0, 60))}</li>`).join("")}${left.length > 5 ? `<li class="m">+${left.length - 5} more</li>` : ""}</ul>` : `<div class="m">All filled. Give it a read in the panel.</div>`}</div>`;
     }
     const host = document.createElement("div"); host.id = "job-autofill-launcher";
     const sh = host.attachShadow({ mode: "open" });
     sh.innerHTML = `<style>${UI_CSS}</style><div class="wrap${isDark() ? " dark" : ""}"><div class="p launch" role="dialog" aria-label="Formerly">
-      <div class="hd"><b>Formerly</b><div class="seg" role="group" aria-label="Theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div><span class="ver">v${h(VERSION)}</span><button class="ib x" title="Close" aria-label="Close">×</button></div>
+      <div class="hd"><b>Formerly</b><span class="ver">${h(VERSION)}</span><button class="ib x" title="Close" aria-label="Close">×</button></div>
       <div class="lb">
-        <div class="card">${det && det.variant ? `<div class="t" title="${h(det.title)}">${h(det.title || document.title)}</div><div class="m">${h(atsName(det.ats))} · <b>${h(vLabel(det.variant))}</b></div><div class="m" style="font-size:11.5px">Picked by ${h(why(det.reason))}</div>` : `<div class="m">No application form found on this page yet. Fill still tries the generic rules.</div>`}</div>
+        <div class="card">${det && det.variant ? `<div class="t" title="${h(det.title)}">${h(det.title || document.title)}</div><div class="m" style="margin-top:4px"><span class="stamp">${h(atsName(det.ats))}</span> Resume picked by ${h(why(det.reason))}</div>` : `<div class="m">No application form on this page yet. Fill form still tries the usual fields.</div>`}</div>
         <span class="lab">Resume</span>
         <div class="row"><select class="v" aria-label="Resume variant"><option value="auto">Auto${det && det.variant ? " → " + h(vLabel(det.variant)) : ""}</option>${Object.keys(variants).map((v) => `<option value="${h(v)}">${h(vLabel(v))}</option>`).join("")}</select><button class="btn pv" title="Open this resume PDF">Preview</button></div>
         <button class="go"><span>${PANEL ? "Fill form again" : "Fill form"}</span><kbd>⌥⇧F</kbd></button>
         ${prog}
-        <label class="sw"><input type="checkbox" class="pill-t"${showPill ? " checked" : ""}> Show the Fill form button on job forms</label>
-        <label class="sw"><input type="checkbox" class="pill-e"${pillEverywhere ? " checked" : ""}> Also on company career sites</label>
-        <div class="lf"><kbd>⌥⇧F</kbd> fill form · <kbd>⌥⇧N</kbd> next field · never submits</div>
         <div class="lf menus"><button class="lnk la" data-h="#apps">Applications</button><span>·</span><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
       </div></div></div>`;
     const $ = (q) => sh.querySelector(q);
     const syncTheme = () => sh.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === THEME)));
     sh.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { THEME = b.dataset.t; try { chrome.storage.local.set({ theme: THEME }); } catch (e) {} applyTheme(); }));
     $(".x").onclick = closeLauncher;
-    $(".pill-t").onchange = (e) => { try { chrome.storage.local.set({ showPill: e.target.checked }); } catch (er) {} };
-    // Turning this on needs Chrome's permission for all sites, which a page can't ask for: open Settings.
-    $(".pill-e").onchange = (e) => {
-      if (e.target.checked) { e.target.checked = false; chrome.runtime.sendMessage({ type: "open-apps", hash: "#settings" }).catch(() => {}); closeLauncher(); }
-      else chrome.runtime.sendMessage({ type: "everywhere-off" }).catch(() => {});
-    };
     sh.querySelectorAll(".la").forEach((b) => (b.onclick = () => { chrome.runtime.sendMessage({ type: "open-apps", hash: b.dataset.h }).catch(() => {}); closeLauncher(); }));
     $(".pv").onclick = () => { const v = $(".v").value === "auto" ? (det && det.variant) || profile.resume.default : $(".v").value; chrome.runtime.sendMessage({ type: "open-resume", variant: v }).catch(() => {}); };
     $(".go").onclick = async () => {

@@ -1,42 +1,43 @@
 <!doctype html><html><head><meta charset="utf-8"><script src="theme.js"></script><style>
-:root{--paper:#f5f5f7;--card:#fff;--deep:rgba(118,118,128,.14);--ink:#1d1d1f;--ink2:#424245;--ink3:#6e6e73;--rule:rgba(0,0,0,.1);--btn:#1d1d1f;--btnfg:#fff;--bad:#c0392b;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#1c1c1e;--card:#2c2c2e;--deep:rgba(118,118,128,.28);--ink:#f5f5f7;--ink2:#d1d1d6;--ink3:#aeaeb2;--rule:rgba(255,255,255,.12);--btn:#f5f5f7;--btnfg:#1c1c1e;--bad:#ff8a80}}
-:root[data-theme=dark]{--paper:#1c1c1e;--card:#2c2c2e;--deep:rgba(118,118,128,.28);--ink:#f5f5f7;--ink2:#d1d1d6;--ink3:#aeaeb2;--rule:rgba(255,255,255,.12);--btn:#f5f5f7;--btnfg:#1c1c1e;--bad:#ff8a80}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/AtkinsonHyperlegibleNext-Variable.woff2) format("woff2");font-weight:200 800;font-display:swap}
+/* The toolbar popup mirrors the on-page glass launcher: warm frosted paper, a white sheen from the top-left, translucent wells. */
+:root{--paper:#f3eee4;--glass2:rgba(22,19,15,.055);--glass3:rgba(22,19,15,.1);--sheen:rgba(255,255,255,.7);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;--bad:#b8341b;--tint1:rgba(245,165,36,.16);--tint2:rgba(120,170,255,.12);--g:.09;--sans:"Atkinson Hyperlegible Next",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#1b1a18;--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--sheen:rgba(255,255,255,.06);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--btn:#f3f0ea;--btnfg:#151413;--bad:#ff7b5e;--tint1:rgba(245,165,36,.08);--tint2:rgba(120,170,255,.07);--g:.05}}
+:root[data-theme=dark]{--paper:#1b1a18;--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--sheen:rgba(255,255,255,.06);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--btn:#f3f0ea;--btnfg:#151413;--bad:#ff7b5e;--tint1:rgba(245,165,36,.08);--tint2:rgba(120,170,255,.07);--g:.05}
 :root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-html,body{overflow-x:hidden}body{font:420 13px/1.45 var(--sans);width:340px;max-width:340px;box-sizing:border-box;overflow-wrap:anywhere;margin:0;padding:14px;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
-.hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}.hd b{font-size:14px;font-weight:600;flex:1}.ver{font:500 11px var(--mono);color:var(--ink3)}
-.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--rule);padding:10px 12px;margin-bottom:10px}
-.mut{color:var(--ink3)} .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-label{display:block;font:600 12px/1.2 var(--sans);color:var(--ink2);margin:12px 0 6px}
-.row{display:flex;gap:6px} select{flex:1;min-width:0;font:600 13px var(--sans);padding:7px 8px;border-radius:7px;border:0;box-shadow:0 0 0 1px var(--rule);background:var(--card);color:var(--ink)}
-button{font:600 13px/1 var(--sans);cursor:pointer;border-radius:7px;border:0;box-shadow:0 0 0 1px var(--rule);background:var(--card);color:var(--ink);padding:8px 12px;transition:box-shadow .2s cubic-bezier(.22,1,.36,1)}
-button:hover{background:var(--paper)}
-.go{display:flex;width:100%;margin-top:10px;padding:0;background:var(--btn);color:var(--btnfg);box-shadow:none;overflow:hidden}
-.go span{flex:1;padding:11px 14px;text-align:left}.go kbd{padding:11px 12px;border-left:1px solid color-mix(in srgb,var(--btnfg) 20%,transparent);font:500 12px/1 var(--mono);opacity:.65;background:none;border-radius:0}
+html,body{overflow-x:hidden}
+body{font:420 13.5px/1.45 var(--sans);width:348px;max-width:348px;box-sizing:border-box;overflow-wrap:anywhere;margin:0;padding:16px 18px 14px;color:var(--ink);-webkit-font-smoothing:antialiased;position:relative;
+  background:linear-gradient(160deg,var(--sheen),transparent 42%),radial-gradient(120% 70% at 100% 100%,var(--tint1),transparent 60%),radial-gradient(90% 60% at 0% 100%,var(--tint2),transparent 60%),var(--paper)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--g);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:14px}.hd b{font-size:16px;font-weight:650;letter-spacing:-.02em;flex:1}.ver{font:500 11.5px var(--sans);color:var(--ink3);font-variant-numeric:tabular-nums}
+.x{font:500 17px/1 var(--sans);color:var(--ink3);background:none;box-shadow:none;padding:4px 7px;border-radius:8px;margin:-4px -6px -4px 4px}.x:hover{background:var(--glass2);color:var(--ink)}
+.card{background:var(--glass2);border-radius:16px;box-shadow:0 0 0 1px var(--rule);padding:11px 14px;color:var(--ink2)}
+.mut{color:var(--ink3)} .t{font-weight:600;letter-spacing:-.01em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stamp{display:inline-block;font:600 11px/1.3 var(--sans);padding:0 6px;border-radius:5px;box-shadow:0 0 0 1.25px currentColor inset;color:var(--ink2);margin-right:4px}
+.lab{display:block;font:600 12px/1.2 var(--sans);color:var(--ink2);margin:14px 0 6px}
+.row{display:flex;gap:6px;align-items:center}
+select{flex:1;min-width:0;font:600 13px var(--sans);padding:9px 12px;border-radius:999px;border:0;box-shadow:0 0 0 1px var(--rule);background:var(--glass2);color:var(--ink);cursor:pointer}
+button{font:600 13px/1 var(--sans);cursor:pointer;border-radius:999px;border:0;box-shadow:0 0 0 1px var(--rule);background:var(--glass2);color:var(--ink);padding:10px 14px;transition:background .2s}
+button:hover{background:var(--glass3)}
+.go{display:flex;width:100%;margin-top:10px;padding:0;background:var(--btn);color:var(--btnfg);box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 6px 16px -8px rgba(40,25,5,.5);overflow:hidden}.go:hover{background:var(--btn);opacity:.92}
+.go span{flex:1;padding:13px 16px;text-align:left}.go kbd{padding:13px 14px;border-left:1px solid color-mix(in srgb,var(--btnfg) 20%,transparent);font:500 12px/1 var(--sans);opacity:.65}
 .go:disabled{opacity:.6;cursor:default}
-.bar{height:3px;background:var(--deep);border-radius:999px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ink);border-radius:999px}
-.n{font-family:var(--mono);font-size:12px}
+.bar{height:4px;background:var(--glass3);border-radius:999px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--brand);border-radius:999px}
+.n{font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink)}
 ul{margin:4px 0 0;padding-left:16px} li{margin:2px 0}
-.sw{display:flex;align-items:center;gap:8px;margin-top:12px;font:420 12.5px var(--sans);color:var(--ink2);cursor:pointer;text-transform:none;letter-spacing:0}
-.sw input{accent-color:var(--ink)}
-.ft{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule);font-size:11.5px;color:var(--ink3)} .ft kbd{font:500 11px var(--mono);border-radius:5px;box-shadow:0 0 0 1px var(--rule);padding:1px 5px}
-.ft.menus{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
-.lnk{font:inherit;font-weight:500;color:var(--ink2);background:none;border:0;box-shadow:none;border-radius:5px;padding:2px 4px;margin:-2px -4px;text-decoration:none;cursor:pointer}
-.lnk:hover{color:var(--ink);background:var(--deep)}
-:focus-visible{outline:3px solid rgba(10,100,214,.45);outline-offset:1px}
-.seg{display:flex;padding:2px;border-radius:7px;background:var(--deep);box-shadow:0 0 0 1px var(--rule)}
-.seg button{box-shadow:none;background:none;padding:4px 8px;font:600 11px/1 var(--sans);color:var(--ink3);border-radius:7px}
-.seg button:hover{box-shadow:none;color:var(--ink)}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+.upd{margin:10px 0 0;font-size:12px;color:var(--ink2)}.upd a{color:inherit;font-weight:600}
+.ft{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lnk{font:inherit;font-weight:550;color:var(--ink2);background:none;border:0;box-shadow:none;border-radius:999px;padding:3px 6px;margin:-3px -6px;cursor:pointer}
+.lnk:hover{color:var(--ink);background:var(--glass2)}
+:focus-visible{outline:3px solid rgba(3,88,247,.4);outline-offset:1px}
 </style></head><body>
-<div class="hd"><b>Formerly</b><div class="seg" id="theme" role="group" aria-label="Theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div><span class="ver" id="ver"></span></div>
-<div class="card" id="det"><span class="mut">Detecting…</span></div>
-<label for="v">Resume</label>
-<div class="row"><select id="v"></select><button id="pv" title="Open this resume PDF">Preview</button></div>
+<div class="hd"><b>Formerly</b><span class="ver" id="ver"></span><button class="x" id="x" title="Close" aria-label="Close">×</button></div>
+<div class="card" id="det"><span class="mut">Reading this page…</span></div>
+<span class="lab">Resume</span>
+<div class="row"><select id="v" aria-label="Resume"></select><button id="pv" title="Open this resume">Preview</button></div>
 <button class="go" id="go"><span>Fill form</span><kbd>⌥⇧F</kbd></button>
-<div class="card" id="out" hidden></div>
-<label class="sw"><input type="checkbox" id="pill"> Show the Fill form button on job forms</label>
-<label class="sw"><input type="checkbox" id="pillAll"> Also on company career sites</label>
-<div class="ft"><kbd>⌥⇧F</kbd> fill · <kbd>⌥⇧N</kbd> next field · never submits</div>
-<div class="ft menus"><button class="lnk la" data-h="#apps">Applications</button><span>·</span><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
+<div class="card" id="out" hidden style="margin-top:10px"></div>
+<p class="upd" id="upd" hidden></p>
+<div class="ft"><button class="lnk la" data-h="#apps">Applications</button><span>·</span><button class="lnk la" data-h="#answers">Saved answers</button><span>·</span><button class="lnk la" data-h="#settings">Settings</button><span>·</span><button class="lnk la" data-h="#setup">Setup guide</button></div>
 <script src="popup.js"></script>
 </body></html>

@@ -64,7 +64,7 @@ async function font() {
   return { b64: fontB64 };
 }
 
-const ENGINE = ["track.js", "content.js"]; // helpers first, then the engine
+const ENGINE = ["place.js", "track.js", "content.js"]; // helpers first, then the engine
 
 // Load the full engine into every frame of a tab (no-op where it is already loaded).
 async function injectAll(tabId) {
@@ -87,6 +87,7 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
     case "config": return reply(config());
     case "file": return reply(file(msg.which, msg.variant));
     case "font": return reply(font());
+    case "check-updates": return reply(checkUpdates({ force: !!msg.force }));
     case "inject": // from stub.js: load the engine into the asking frame only
       if (!sender.tab) return false;
       return reply(chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId] }, files: ENGINE }).then(() => ({ ok: true })));
@@ -124,9 +125,9 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
   return false;
 });
 
-// Toolbar icon: open the glass launcher on injectable https:// pages, and pre-arm popup.html for browser pages
-// (New Tab, chrome://, chrome-extension://, Web Store, http://) so a single click always opens the menu.
-const canLaunchUrl = (u) => /^https:\/\//i.test(u || "") && !/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)\//i.test(u || "");
+// Toolbar icon: open the glass launcher on injectable web pages, and pre-arm popup.html for browser pages
+// (New Tab, chrome://, chrome-extension://, Web Store) so a single click always opens the menu.
+const canLaunchUrl = (u) => /^https?:\/\//i.test(u || "") && !/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)\//i.test(u || "");
 function syncActionPopup(tab) {
   if (!tab || tab.id == null) return;
   chrome.action.setPopup({ tabId: tab.id, popup: canLaunchUrl(tab.url) ? "" : "popup.html" }).catch(() => {});
@@ -167,7 +168,7 @@ async function syncEverywhere() {
     chrome.scripting.getRegisteredContentScripts({ ids: ["everywhere"] }).catch(() => []),
   ]);
   const want = granted && pillEverywhere;
-  if (want && !reg.length) await chrome.scripting.registerContentScripts([{ id: "everywhere", matches: ALL_SITES, excludeMatches: JOB_SITES, js: ["stub.js"], runAt: "document_idle", allFrames: false, persistAcrossSessions: true }]).catch(() => {});
+  if (want && !reg.length) await chrome.scripting.registerContentScripts([{ id: "everywhere", matches: ALL_SITES, excludeMatches: JOB_SITES, js: ["place.js", "stub.js"], runAt: "document_idle", allFrames: false, persistAcrossSessions: true }]).catch(() => {});
   if (!want && reg.length) await chrome.scripting.unregisterContentScripts({ ids: ["everywhere"] }).catch(() => {});
   return want;
 }
@@ -185,8 +186,9 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   const { setupDone } = await chrome.storage.local.get({ setupDone: false });
   if (d.reason === "install" || (d.reason === "update" && !setupDone)) chrome.tabs.create({ url: chrome.runtime.getURL("apps.html#setup") });
   await syncEverywhere();
+  checkUpdates().catch(() => {});
   const tabs = await chrome.tabs.query({ url: ["https://*/*"] });
-  for (const t of tabs) chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ["stub.js"] }).catch(() => {});
+  for (const t of tabs) chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ["place.js", "stub.js"] }).catch(() => {});
 });
 
 
@@ -204,7 +206,7 @@ async function appStart(app, tabId) {
   const r = await withApps((apps) => {
     let a = apps.find((x) => x.key === app.key && !SENT.has(x.status));
     if (!a) { a = { id: crypto.randomUUID(), status: "started", started: new Date().toISOString(), ...app }; apps.unshift(a); }
-    else Object.assign(a, { title: app.title || a.title, company: app.company || a.company, variant: app.variant || a.variant, updated: new Date().toISOString() });
+    else Object.assign(a, { title: app.title || a.title, company: app.company || a.company, variant: app.variant || a.variant, info: { ...(a.info || {}), ...(app.info || {}) }, updated: new Date().toISOString() });
     return a;
   });
   if (tabId != null) chrome.storage.session.set({ ["sess_" + tabId]: { host: app.host, variant: app.variant, key: app.key, t: Date.now() } });
@@ -273,3 +275,36 @@ async function learnSave(items) {
   await put("learned", list.slice(0, 1000));
   return { ok: true, count: list.length };
 }
+
+// ---------- updates ----------
+// Only for copies installed from the release zip: the Web Store updates its installs by itself (and sets
+// update_url). Two checks: newer files in the extension's folder mean the user replaced it with a new
+// release, so reload; and GitHub has a newer release, so the popup and Settings say so.
+const REPO = "yypark120/formerly";
+const fromStore = () => !!chrome.runtime.getManifest().update_url;
+const cmpVersion = (a = "", b = "") => {
+  const p = (v) => String(v).replace(/^v/i, "").split(/[.+-]/).slice(0, 3).map((n) => parseInt(n, 10) || 0);
+  const x = p(a), y = p(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1;
+  return 0;
+};
+async function checkUpdates({ force = false } = {}) {
+  if (fromStore()) return { status: "store" };
+  const running = chrome.runtime.getManifest().version;
+  try {
+    const onDisk = await (await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" })).json();
+    if (cmpVersion(onDisk.version, running) !== 0) { chrome.runtime.reload(); return { status: "reloading", latest: onDisk.version }; }
+  } catch (e) {}
+  const { update } = await chrome.storage.local.get({ update: null });
+  // GitHub is asked at most twice a day unless Settings asks for a check.
+  if (!force && update && update.checkedAt && Date.now() - update.checkedAt < 12 * 36e5) return update;
+  let latest = "";
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+    if (r.ok) latest = String((await r.json()).tag_name || "").replace(/^v/i, "");
+  } catch (e) {}
+  const next = { checkedAt: Date.now(), running, latest, status: !latest ? "unknown" : cmpVersion(latest, running) > 0 ? "available" : "current" };
+  await chrome.storage.local.set({ update: next });
+  return next;
+}
+chrome.runtime.onStartup.addListener(() => { checkUpdates(); });

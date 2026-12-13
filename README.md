@@ -38,18 +38,20 @@ To see the setup again, click **Setup guide** at the top of the extension's page
 
 ### Updating
 
-Download the new `Formerly.zip`, unzip it, and replace the old `Formerly` folder with the new one in the same place. Then open `chrome://extensions` and click the circular reload arrow on the Formerly card. Your profile and applications log are kept, as long as the folder stays where it was.
+Download the new `Formerly.zip`, unzip it, and replace the old `Formerly` folder with the new one in the same place. Formerly notices the new files and reloads itself the next time Chrome starts; to apply it right away, open `chrome://extensions` and click the circular reload arrow on the Formerly card. Your profile and applications log are kept, as long as the folder stays where it was.
+
+Formerly checks GitHub for a new release twice a day. When one is out, the toolbar menu says "Version X is out", and Settings → Version shows it next to your version.
 
 If you know Git, you can clone the repository instead and load its `extension/` folder.
 
 ## Using it
 
-- **Fill a form.** On an application, click **Fill form** at the bottom right or press **⌥⇧F**. On a page where the button doesn't show, click the toolbar icon. The panel lists what still needs you, required fields first; **⌥⇧N** jumps to the next one. **Check fields** reads every answer back from the page before you submit.
+- **Fill a form.** On an application, click **Fill form** (bottom right at first) or press **⌥⇧F**. Drag the button or the panel's header to move it: six spots appear, top, middle and bottom on either side, and it drops into the nearest. With the button or header focused, the arrow keys move it between spots. Every page uses the spot you pick. On a page where the button doesn't show, click the toolbar icon. The panel lists what still needs you, required fields first; **⌥⇧N** jumps to the next one. **Check fields** reads every answer back from the page before you submit.
 - **Multi-page applications.** On Workday, iCIMS, Taleo and similar sites, each new step is filled when it loads. Repeating sections such as "Add work experience" and "Add education" are filled from the work history in your profile.
 - **Next step on Workday.** When a Workday step has nothing required left empty, Formerly clicks **Save and Continue** and fills the next step, so one click on Fill form takes you to the review page. It stops on any step that still needs you or shows an error. It never clicks **Submit**: you read the review page and send the application yourself. Turn it off with **Go to the next step when nothing required is left** in Settings.
 - **Resumes.** Add one resume or several in the **Profile** tab. For each posting, the extension compares the job title and posting text with each resume's text and with the role families it belongs to, and attaches the closest match. "Use for" keywords that appear in a job title win outright, and a **Default resume** covers postings that match nothing. You can switch resumes in the panel at any time.
 - **Saved answers.** When you type an answer to a question the extension didn't know, leave **Remember this answer** checked and it fills the same question next time. Answers that name a company are reused only for that company. Edit or delete them in **Saved answers**.
-- **Applications log.** Each form you fill is logged with the company, job title, link, date and the resume attached. When you submit, the log keeps the answers you sent and marks the application submitted once the confirmation page appears. Before you fill a job you've already applied to, or another job at the same company, the panel says so. Export the log as CSV or JSON, or import past applications so duplicate checks include them.
+- **Applications log.** Each form you fill is logged with the company, job title, link, date and the resume attached. The job details come from the posting itself where it has them: company, role, pay, location, on-site or remote, job type, the date posted and the deadline. Click an application to see them; any field can be corrected there. Sign-in pages, thank-you screens and test forms that got logged by mistake are left out of the counts, and the summary offers to review or delete them. When you submit, the log keeps the answers you sent and marks the application submitted once the confirmation page appears. Before you fill a job you've already applied to, or another job at the same company, the panel says so. Export the log as CSV or JSON, or import past applications so duplicate checks include them.
 - **Stages and results.** When you hear back, set an application to Assessment, Interview, Offer, Rejected or Withdrawn. **Results by resume** then shows, for each resume, how many applications you sent, how many moved forward and how many reached an interview or offer, so you can see which version works best.
 - **Backup.** **Back up everything** in Settings saves your profile, resumes, applications, saved answers and settings to one file. **Restore a backup** loads it on another computer or browser, or after reinstalling. The setup screen offers the same restore.
 - **Cover letters.** Write a template once in Settings with placeholders such as `{company}` and `{title}`. On a cover-letter field, **Use template** inserts it, or attaches it as a PDF named after you and the company when the field is a file upload.
@@ -78,10 +80,11 @@ You can also keep the profile and resumes in the extension folder (the unzipped 
 .github/workflows/      ci.yml runs every test on each push; release.yml publishes a release when the version changes
 extension/
   manifest.json         MV3 manifest
+  place.js              the six spots the on-page button and panel can be dragged to, shared by both
   stub.js               small script on job sites and job-like HTTPS pages: on-page button, loads the engine on demand
   content.js            the engine: field discovery, label matching, repeating sections, panel, launcher
   track.js              company and job detection, confirmation-page check, resume matching, cover-letter PDF writer
-  background.js         serves profile, rules and files to the engine; applications log
+  background.js         serves profile, rules and files to the engine; applications log; update check
   apps.html/.css/.js    Applications, Profile, Saved answers, Settings, and the setup screen
   profile.js            resume parsing (PDF and .docx) and the profile form
   roles.json            role families used to match resumes to postings
@@ -89,7 +92,7 @@ extension/
   routing.json          title and wording rules for folder resumes
   profile.example.json  profile template
   popup.html/.js        fallback for pages extensions can't run on
-  theme.js, fonts/      theme bootstrap and the Geist variable font (OFL)
+  theme.js, fonts/      theme bootstrap, Atkinson Hyperlegible Next and Fraunces for large numerals (both OFL)
   vendor/pdfjs/         pdf.js 4.10.38 (Apache-2.0), used to read resume PDFs
 claude/                 snippets a browser-automation agent can run on a page to fill or verify (needs the automation setting)
 docs/screenshots/       README images
@@ -110,8 +113,8 @@ Adding an industry, a job site or a question is mostly a data change. See [CONTR
 
 ## Design
 
-The interface is frosted glass on a flat neutral background, with an amber accent taken from the icon. On Auto, the theme follows the page's own background rather than the system setting, because application forms are almost always white. With **Reduce transparency** turned on in the system settings, the glass becomes solid. Text meets WCAG 2.1 AA contrast in both themes, the panel and launcher work from the keyboard, and animation turns off when the system asks for reduced motion.
+The Applications page borrows from airport wayfinding. Its headline counts hang in a yellow overhead sign with black pictograms, as Schiphol's signs do; recent applications sit on a departures board; and the summary reads like a boarding pass. The rest is warm paper with a faint grain behind frosted glass, with an amber accent taken from the icon. Text is set in Atkinson Hyperlegible Next, a typeface designed for legibility at small sizes, and big numbers in Fraunces. Statuses are colored stamps. A passport-stamp sticker in the sidebar points at applications you started but haven't sent, a rosette marks an offer, and a luggage tag counts a streak of weeks with applications sent. The on-page button and panel are frosted paper. On Auto, the theme follows the page's own background rather than the system setting, because application forms are almost always white. With **Reduce transparency** turned on in the system settings, the glass becomes solid. Text meets WCAG 2.1 AA contrast in both themes, the panel and launcher work from the keyboard, and animation turns off when the system asks for reduced motion.
 
 ## License
 
-MIT. The Geist font is under the SIL Open Font License 1.1. pdf.js is under the Apache License 2.0.
+MIT. Atkinson Hyperlegible Next, Fraunces and Geist are under the SIL Open Font License 1.1. pdf.js is under the Apache License 2.0.

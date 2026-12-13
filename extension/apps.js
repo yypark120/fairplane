@@ -4,10 +4,19 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const store = { get: (d) => chrome.storage.local.get(d), set: (o) => chrome.storage.local.set(o) };
 const T = window.__jaTrack;
+// The date column of the list, set like a departure time: day on top, month under it.
+const depDate = (d) => { const x = d ? new Date(d) : null; return x && !isNaN(x) ? `<span class="dep" title="${x.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}"><b>${x.getDate()}</b><small>${x.toLocaleDateString(undefined, { month: "short" })}</small></span>` : `<span class="dep"></span>`; };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
 // Application stages, in order. The extension sets the first three; the user sets the rest when they hear back.
 const STATUS = { started: "Started", attempted: "Submit clicked", submitted: "Submitted", oa: "Assessment", interview: "Interview", offer: "Offer", rejected: "Rejected", withdrawn: "Withdrawn" };
 const SENT = new Set(["submitted", "oa", "interview", "offer", "rejected", "withdrawn"]);
+// Entries that aren't applications: Formerly logs a page as "started" when it fills it, which also catches
+// sign-in pages, confirmation screens and test forms. They're kept (duplicate checks still see them) but left
+// out of the counts, and the summary offers to review or delete them.
+const ROLE = /\b(intern(ship)?s?|co-?op|analyst|associate|engineer(ing)?|developer|designer|scientist|science|manager|management|consultant|consulting|specialist|coordinator|assistant|executive|representative|director|officer|lead|fellows?(hip)?|residency|apprentice(ship)?|trainee|technician|strategist|strategy|researcher|research|operations|product|sales|marketing|finance|banking|accountant|administrator|architect|writer|editor|recruiter|advisor|planner|program)\b/i;
+const JUNK = /^(thanks?\b|thank you|application (form|submitted|received|complete)|careers?$|jobs?$|my (information|experience)|review\b|are you still|work summary|sign ?in|log ?in|create (an )?account|home$)/i;
+const hostOf = (u) => { try { return new URL(u).hostname; } catch (e) { return ""; } };
+const isLeftover = (a) => (a.status === "started" || a.status === "attempted") && (JUNK.test((a.title || "").trim()) || !ROLE.test(a.title || "") || /(^|\.)example(\.(com|org|net))?$/i.test(hostOf(a.url)));
 const statusOptions = () => Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 let saidTimer = null;
 const said = (t) => { $("#saved").textContent = t; clearTimeout(saidTimer); saidTimer = setTimeout(() => ($("#saved").textContent = ""), 2500); };
@@ -33,14 +42,99 @@ let VARNAMES = {};
 const varName = (v) => VARNAMES[v] || v;
 function renderApps() {
   const q = $("#q").value.trim().toLowerCase(), st = $("#status").value;
-  const rows = APPS.filter((a) => (!st || a.status === st) && (!q || `${a.company} ${a.title}`.toLowerCase().includes(q)));
+  const rows = APPS.filter((a) => (st === "leftover" ? isLeftover(a) : (!st || a.status === st) && (st !== "started" || !isLeftover(a))) && (!q || `${a.company} ${a.title}`.toLowerCase().includes(q)));
   $("#appsEmpty").hidden = APPS.length > 0; $("#appList").hidden = !rows.length;
-  const sub = APPS.filter((a) => SENT.has(a.status)).length, iv = APPS.filter((a) => a.status === "interview" || a.status === "offer").length;
-  $("#count").textContent = APPS.length ? `${APPS.length} application${APPS.length > 1 ? "s" : ""} · ${sub} submitted${iv ? ` · ${iv} interview${iv > 1 ? "s" : ""}` : ""}` : "";
+  $("#count").textContent = APPS.length && (q || st) ? `Showing ${rows.length} of ${APPS.length}` : "";
+  renderSummary();
   renderStats();
-  $("#appList").innerHTML = rows.map((a) => `<button class="item" data-id="${h(a.id)}"><span class="t">${h(a.title || "Untitled role")}</span><span class="r"><span class="st ${h(a.status)}">${h(STATUS[a.status] || a.status)}</span><br>${h(fmtDate(a.submitted || a.started))}</span><span class="m">${h(a.company || "")}${a.variant ? " · " + h(varName(a.variant)) : ""}${a.ats && a.ats !== "generic" ? " · " + h(a.ats) : ""}${a.imported ? " · imported" : ""}</span></button>`).join("");
+  $("#appList").innerHTML = rows.map((a) => `<button class="item ${h(a.status)}" data-id="${h(a.id)}">${depDate(a.submitted || a.started)}<span class="t">${h(a.title || "Untitled role")}</span><span class="r"><span class="st ${h(a.status)}">${h(STATUS[a.status] || a.status)}</span></span><span class="m">${h(a.company || "")}${a.variant ? " · " + h(varName(a.variant)) : ""}${a.ats && a.ats !== "generic" ? " · " + h(a.ats) : ""}${a.imported ? " · imported" : ""}</span></button>`).join("");
 }
 // Results by resume: how often each resume moved forward. Counted only from applications that were sent.
+// Summary: totals in big numerals, applications per week for the last eight weeks, one plain line about
+// where things stand, and a sticker pointing at applications that were started but never sent.
+const weekStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+function renderSummary() {
+  const real = APPS.filter((a) => !isLeftover(a)), junk = APPS.length - real.length;
+  for (const id of ["#sum", "#sNote", "#weeks"]) $(id).hidden = !APPS.length;
+  if (!APPS.length) { $("#sticker").hidden = true; return; }
+  const sent = APPS.filter((a) => SENT.has(a.status));
+  const heard = APPS.filter((a) => ["oa", "interview", "offer", "rejected"].includes(a.status)).length;
+  const iv = APPS.filter((a) => a.status === "interview" || a.status === "offer").length;
+  const offers = APPS.filter((a) => a.status === "offer").length;
+  const open = real.filter((a) => a.status === "started").length;
+  $("#sTotal").textContent = real.length; $("#sSent").textContent = sent.length; $("#sHeard").textContent = heard; $("#sIv").textContent = iv;
+  $("#sTotalSub").textContent = open ? `${open} not sent yet` : "All sent";
+  $("#sSentSub").textContent = real.length ? `${Math.round((100 * sent.length) / real.length)}% sent` : "";
+  $("#sIvSub").textContent = offers ? `${offers} offer${offers > 1 ? "s" : ""}` : iv ? "No offers yet" : "None yet";
+  // Reply rate: share of sent applications that heard anything back.
+  const rate = sent.length ? Math.round((100 * heard) / sent.length) : 0;
+  $("#sRate").textContent = rate;
+  // Split-flap counters, one flap per digit.
+  for (const id of ["#sSent", "#sHeard", "#sIv", "#sRate"]) { const el = $(id), n = el.textContent; el.innerHTML = [...n].map((d) => `<i>${d}</i>`).join(""); el.setAttribute("aria-label", n); }
+  $("#sClock").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  // The board's rows: the four most recent applications, like flights.
+  const LAMP = { started: "Not sent", attempted: "Check it", submitted: "Departed", oa: "Assessment", interview: "Interview", offer: "Offer", rejected: "Closed", withdrawn: "Withdrawn" };
+  const recent = [...real].sort((x, y) => new Date(y.submitted || y.started) - new Date(x.submitted || x.started)).slice(0, 4);
+  $("#sRows").innerHTML = recent.map((a) => `<button class="brow" data-id="${h(a.id)}"><span class="when">${h(new Date(a.submitted || a.started).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</span><span class="co">${h(a.company || "Unknown")}</span><span class="ro">${h(a.title || "")}</span><span class="lamp ${h(a.status)}">${h(LAMP[a.status] || a.status)}</span></button>`).join("");
+  $$("#sRows .brow").forEach((b) => (b.onclick = () => { const it = $(`#appList .item[data-id="${CSS.escape(b.dataset.id)}"]`); if (it) it.click(); }));
+  // Stickers: a rosette when an offer is in, a tag for a run of weeks with at least one sent.
+  $("#offerBadge").hidden = !offers;
+  $("#offerText").textContent = offers > 1 ? `${offers} offers!` : "Offer!";
+  if (!$("#rosettePetals").childElementCount) $("#rosettePetals").innerHTML = Array.from({ length: 16 }, (_, i) => { const a = (Math.PI * 2 * i) / 16; return `<circle cx="${(50 + 34 * Math.cos(a)).toFixed(1)}" cy="${(48 + 34 * Math.sin(a)).toFixed(1)}" r="9"/>`; }).join("");
+  const now = weekStart(new Date()), WEEK = 7 * 864e5;
+  const weeks = Array.from({ length: 8 }, (_, i) => new Date(now.getTime() - (7 - i) * WEEK));
+  const counts = weeks.map((w) => sent.filter((a) => { const d = new Date(a.submitted || a.started); return d >= w && d < new Date(w.getTime() + WEEK); }).length);
+  const max = Math.max(1, ...counts);
+  const wl = (w) => w.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  $("#sBars").innerHTML = counts.map((c, i) => `<div class="wcol${i === 7 ? " now" : ""}" title="${c} sent, week of ${wl(weeks[i])}"><em>${c || ""}</em><i style="height:${c ? Math.max(10, Math.round((c / max) * 100)) : 0}%"></i><small>${i === 7 ? "Now" : i === 0 || weeks[i].getMonth() !== weeks[i - 1].getMonth() ? wl(weeks[i]) : weeks[i].getDate()}</small></div>`).join("");
+  const thisWeek = counts[7];
+  let streak = 0; for (let i = counts[7] ? 7 : 6; i >= 0 && counts[i]; i--) streak++;
+  $("#streakBadge").hidden = streak < 2;
+  $("#streakText").textContent = `${streak} weeks running`;
+  $("#sWeek").textContent = `${thisWeek} sent this week`;
+  const last = Math.max(...APPS.map((a) => new Date(a.submitted || a.started).getTime() || 0));
+  $("#sLine").textContent = offers ? `An offer is in. Congratulations.`
+    : iv ? `${iv === 1 ? "An interview is" : iv + " interviews are"} on the board. Keep going.`
+    : thisWeek >= 5 ? `Busy week: ${thisWeek} sent since Monday.`
+    : Date.now() - last > WEEK ? `Quiet week so far. One more today?`
+    : heard ? `${heard} heard back so far. Update each one as replies come in.`
+    : `${sent.length} sent so far. Each one is logged here with the resume you used.`;
+  // Pipeline: how many real applications sit at each stage, as colored bars.
+  const stages = Object.keys(STATUS).map((k) => [k, real.filter((a) => a.status === k).length]).filter(([, n]) => n);
+  const top = Math.max(1, ...stages.map(([, n]) => n));
+  $("#pipe").hidden = !stages.length;
+  $("#pipeRows").innerHTML = stages.map(([k, n]) => `<button class="prow" data-st="${k}" title="Show ${h(STATUS[k]).toLowerCase()} applications"><span class="st ${k}">${h(STATUS[k])}</span><span class="pb"><i class="${k}" style="width:${Math.max(4, Math.round((n / top) * 100))}%"></i></span><b>${n}</b></button>`).join("");
+  $$("#pipeRows .prow").forEach((b) => (b.onclick = () => { $("#status").value = b.dataset.st; renderApps(); }));
+  // Boarding-pass fields: what to do next first, then the numbers behind it.
+  const fields = [["Not sent", open], ["Sent this week", counts[7]], ["Streak", streak ? `${streak} wk` : "—"], ["Reply rate", `${rate}%`]];
+  $("#sFields").innerHTML = fields.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
+  // Overhead sign: the four places an application can be, like the hanging signs over a concourse.
+  const ICON = {
+    out: '<path d="M2.5 19h19M3 13.5l3.2 1 4.3-1.4L7.2 6.3l2.2-.7 6.4 5.6 4.6-1.5a1.6 1.6 0 0 1 1 3L6.5 17.6 3 13.5Z"/>',
+    gate: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+    back: '<path d="M2.5 19h19M4 9.8l2.7-1 3.8 2.4 1.3-6.3 2.2.4 1.9 8 4.2 1.6a1.6 1.6 0 0 1-1.1 3L5 13.6 4 9.8Z"/>',
+    iv: '<path d="M4 6h16v10H10l-4 3v-3H4z"/>',
+  };
+  const signs = [["gate", "Waiting at the gate", open, "started"], ["out", "Departed", sent.length, ""], ["back", "Heard back", heard, ""], ["iv", "Interviews", iv, "interview"]];
+  $("#overhead").innerHTML = signs.map(([ic, label, n, f]) => `<button class="sign"${f ? ` data-f="${f}"` : " disabled"}><i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[ic]}</svg></i><span>${label}</span><b>${n}</b>${f ? '<em aria-hidden="true">→</em>' : ""}</button>`).join("");
+  $$("#overhead .sign[data-f]").forEach((b) => (b.onclick = () => { $("#status").value = b.dataset.f; renderApps(); $("#appList").scrollTop = 0; }));
+  $("#sJunk").hidden = !junk;
+  $("#sJunkText").textContent = `${junk} ${junk === 1 ? "entry looks" : "entries look"} like sign-in pages, thank-you screens or test forms. They aren't counted.`;
+  $("#sJunkShow").textContent = `Review ${junk}`; $("#sJunkDel").textContent = `Delete ${junk}`;
+  const st = $("#sticker");
+  st.hidden = !open;
+  if (open) {
+    $("#stickerText").textContent = `${open} to finish →`;
+    st.setAttribute("aria-label", `Show the ${open} application${open > 1 ? "s" : ""} you started but haven't sent`);
+    st.onclick = () => { $("#status").value = "started"; renderApps(); $("#appList").scrollTop = 0; };
+    if (!$("#starPoly").getAttribute("points")) {
+      const pts = [];
+      for (let i = 0; i < 36; i++) { const r = i % 2 ? 41 : 49; const a = (Math.PI * 2 * i) / 36 - Math.PI / 2; pts.push(`${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`); }
+      $("#starPoly").setAttribute("points", pts.join(" "));
+    }
+  }
+}
+
 function renderStats() {
   const by = {};
   for (const a of APPS) {
@@ -58,7 +152,15 @@ function renderStats() {
   const pct = (n, d) => (d ? Math.round((100 * n) / d) + "%" : "–");
   $("#statsBody").innerHTML = rows.map(([v, r]) => `<tr><td>${h(v ? varName(v) : "No resume recorded")}</td><td>${r.sent}</td><td>${r.fwd}</td><td>${r.iv}</td><td>${r.offer}</td><td>${pct(r.fwd, r.sent)}</td></tr>`).join("");
 }
-$("#status").innerHTML = `<option value="">All</option>${statusOptions()}`;
+$("#status").innerHTML = `<option value="">All</option>${statusOptions()}<option value="leftover">Not applications</option>`;
+$("#sJunkShow").onclick = () => { $("#status").value = "leftover"; renderApps(); $("#appList").scrollTop = 0; };
+$("#sJunkDel").onclick = async () => {
+  const n = APPS.filter(isLeftover).length;
+  if (!n || !confirm(`Delete the ${n} entr${n === 1 ? "y" : "ies"} that don't look like applications? Real applications stay.`)) return;
+  APPS = APPS.filter((a) => !isLeftover(a)); await store.set({ apps: APPS });
+  if ($("#status").value === "leftover") $("#status").value = "";
+  renderApps();
+};
 $("#dStatus").innerHTML = statusOptions();
 $("#q").oninput = renderApps; $("#status").onchange = renderApps;
 $("#appList").onclick = (e) => { const b = e.target.closest(".item"); if (b) openApp(b.dataset.id); };
@@ -66,7 +168,8 @@ let current = null;
 function openApp(id) {
   const a = APPS.find((x) => x.id === id); if (!a) return; current = a;
   $("#dTitle").textContent = a.title || "Untitled role";
-  $("#dMeta").textContent = [a.company, STATUS[a.status], a.submitted ? "submitted " + fmtDate(a.submitted) : "started " + fmtDate(a.started), a.variant && "resume: " + varName(a.variant)].filter(Boolean).join(" · ");
+  $("#dMeta").textContent = metaLine(a);
+  renderInfo(a);
   const qa = (a.answers || []).map((x) => `<div class="qa"><div class="q">${h(x.q)}</div><div class="a">${h(x.a)}</div></div>`).join("");
   $("#dBody").innerHTML = (a.cover_letter ? `<h2 style="margin-top:14px">Cover letter</h2><div class="qa"><div class="a">${h(a.cover_letter)}</div></div>` : "") +
     (qa ? `<h2 style="margin-top:14px">Answers sent</h2>${qa}` : `<p class="hint">No answers recorded. They're saved when you click the form's submit button.</p>`);
@@ -74,6 +177,22 @@ function openApp(id) {
   $("#dStatus").value = a.status;
   $("#drawer").hidden = $("#scrim").hidden = false; $("#dClose").focus();
 }
+// Job details, read from the posting when the application was recorded. Every field can be corrected in place.
+const INFO = [["company", "Company"], ["title", "Role"], ["pay", "Pay"], ["location", "Location"], ["workplace", "Workplace"], ["type", "Type"], ["posted", "Posted"], ["deadline", "Apply by"]];
+const infoVal = (a, k) => (k === "company" || k === "title" ? a[k] : (a.info || {})[k]) || "";
+function renderInfo(a) {
+  $("#dInfo").innerHTML = INFO.map(([k, l]) => `<label class="jf${k === "title" || k === "location" ? " wide" : ""}"><span>${l}</span><input data-k="${k}" value="${h(infoVal(a, k))}" placeholder="—" spellcheck="false" autocomplete="off"></label>`).join("");
+}
+$("#dInfo").onchange = async (e) => {
+  const k = e.target.dataset.k; if (!current || !k) return;
+  const v = e.target.value.trim();
+  if (k === "company" || k === "title") { current[k] = v; if (k === "company") current.companyKey = T.companyKey(v); $("#dTitle").textContent = current.title || "Untitled role"; }
+  else { current.info = { ...(current.info || {}), [k]: v }; if (!v) delete current.info[k]; }
+  current.updated = new Date().toISOString();
+  await store.set({ apps: APPS }); renderApps();
+  $("#dMeta").textContent = metaLine(current);
+};
+const metaLine = (a) => [STATUS[a.status], a.submitted ? "submitted " + fmtDate(a.submitted) : "started " + fmtDate(a.started), a.variant && "resume: " + varName(a.variant), a.ats].filter(Boolean).join(" · ");
 const closeDrawer = () => { $("#drawer").hidden = $("#scrim").hidden = true; current = null; };
 $("#dClose").onclick = closeDrawer; $("#scrim").onclick = closeDrawer;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer(); });
@@ -82,15 +201,15 @@ $("#dStatus").onchange = async () => {
   current.status = $("#dStatus").value; current.updated = new Date().toISOString();
   if (SENT.has(current.status) && !current.submitted) current.submitted = current.updated;
   await store.set({ apps: APPS }); renderApps();
-  $("#dMeta").textContent = [current.company, STATUS[current.status], current.submitted ? "submitted " + fmtDate(current.submitted) : "started " + fmtDate(current.started), current.variant && "resume: " + varName(current.variant)].filter(Boolean).join(" · ");
+  $("#dMeta").textContent = metaLine(current);
 };
 $("#dDelete").onclick = async () => { if (!current || !confirm(`Delete ${current.title} at ${current.company}?`)) return; APPS = APPS.filter((a) => a !== current); await store.set({ apps: APPS }); closeDrawer(); renderApps(); };
 
 function download(name, text, type) { const u = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 const csvCell = (v) => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 $("#exportCsv").onclick = () => {
-  const cols = ["company", "title", "status", "started", "submitted", "variant", "ats", "url"];
-  download(`applications-${new Date().toISOString().slice(0, 10)}.csv`, [cols.join(",")].concat(APPS.map((a) => cols.map((c) => csvCell(a[c])).join(","))).join("\n"), "text/csv");
+  const cols = ["company", "title", "status", "started", "submitted", "variant", "ats", "url"], extra = ["pay", "location", "workplace", "type", "posted", "deadline"];
+  download(`applications-${new Date().toISOString().slice(0, 10)}.csv`, [cols.concat(extra).join(",")].concat(APPS.map((a) => cols.map((c) => csvCell(a[c])).concat(extra.map((c) => csvCell((a.info || {})[c]))).join(","))).join("\n"), "text/csv");
 };
 $("#exportJson").onclick = () => download(`applications-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(APPS, null, 2), "application/json");
 function parseCsv(text) {
@@ -397,3 +516,19 @@ $("#setup").addEventListener("keydown", (e) => { if (e.key === "Escape") closeSe
     if (c.theme) applyTheme(c.theme.newValue);
   });
 })();
+
+// ---------- version ----------
+async function renderVersion(force) {
+  const v = chrome.runtime.getManifest().version;
+  $("#verLine").textContent = `Formerly ${v}. Checking…`;
+  const u = await chrome.runtime.sendMessage({ type: "check-updates", force }).catch(() => null);
+  const line = !u || u.status === "unknown" ? "Couldn't reach GitHub just now."
+    : u.status === "store" ? "Chrome Web Store keeps it up to date."
+    : u.status === "available" ? `Version ${u.latest} is out.`
+    : "You have the latest version.";
+  $("#verLine").innerHTML = `Formerly ${h(v)}. ${h(line)}${u && u.status === "available" ? ` <a href="https://github.com/yypark120/formerly#updating" target="_blank" rel="noopener">How to update</a>` : ""}`;
+  $("#checkUpd").hidden = !!(u && u.status === "store");
+}
+$("#checkUpd").onclick = () => renderVersion(true);
+renderVersion(false);
+

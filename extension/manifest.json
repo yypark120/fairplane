@@ -63,6 +63,7 @@
         "*://*.joinhandshake.com/*"
       ],
       "js": [
+        "place.js",
         "stub.js"
       ],
       "all_frames": true,

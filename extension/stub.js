@@ -112,18 +112,19 @@
     const sh = pill.attachShadow({ mode: "open" });
     sh.innerHTML = `<style>
       :host{all:initial}
-      .b{--glass:rgba(250,250,252,.74);--edge:rgba(255,255,255,.7);--sheen:rgba(255,255,255,.55);--ink:#1d1d1f;--rule:rgba(0,0,0,.1);--sh:0 0 0 .5px rgba(0,0,0,.1),0 1px 0 rgba(255,255,255,.8) inset,0 14px 36px -8px rgba(20,20,50,.3);
-        position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483646;display:flex;align-items:stretch;border-radius:12px;background:linear-gradient(150deg,var(--sheen),transparent 45%),var(--glass);-webkit-backdrop-filter:blur(32px) saturate(1.9);backdrop-filter:blur(32px) saturate(1.9);border:1px solid var(--edge);box-shadow:var(--sh);color:var(--ink);
+      .b{--glass:rgba(252,250,245,.86);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--rule:rgba(22,19,15,.12);--sh:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 14px 34px -10px rgba(60,40,10,.38);box-shadow:var(--sh);color:var(--ink);
+        position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483646;display:flex;align-items:stretch;border-radius:999px;touch-action:none;background:linear-gradient(150deg,var(--sheen),transparent 45%),var(--glass);-webkit-backdrop-filter:blur(32px) saturate(1.9);backdrop-filter:blur(32px) saturate(1.9);border:1px solid var(--edge);box-shadow:var(--sh);color:var(--ink);
         font:600 13px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;animation:in .4s cubic-bezier(.22,1,.36,1)}
-      .b.dark{--glass:rgba(38,38,44,.74);--edge:rgba(255,255,255,.12);--sheen:rgba(255,255,255,.07);--ink:#f5f5f7;--rule:rgba(255,255,255,.12);--sh:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.08) inset,0 14px 36px -8px rgba(0,0,0,.65)}
+      .b.dark{--glass:rgba(27,26,24,.86);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--rule:rgba(255,255,255,.12);--sh:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 14px 34px -10px rgba(0,0,0,.7)}
+      .go .t{letter-spacing:-.01em}.go svg{color:#f5a524}
       @keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
       .b.out{opacity:0;transform:translateY(8px) scale(.96);transition:opacity .18s,transform .18s cubic-bezier(.22,1,.36,1)}
       button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .2s}
       button:hover{background:rgba(127,127,127,.1)}
-      .go{padding:11px 14px}.go svg{width:15px;height:15px}
+      .go{padding:11px 14px 11px 16px;cursor:grab}.go svg{width:15px;height:15px}
       .k{padding:0 12px;border-left:1px solid var(--rule);font-weight:500;font-size:12px;opacity:.75;display:flex;align-items:center}
       .x{padding:0 12px;border-left:1px solid var(--rule);opacity:.55;font-size:15px}.x:hover{opacity:1}
-      button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:9px}
+      button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:999px}
       @media (prefers-reduced-motion:reduce){.b{animation:none}}
       @media (prefers-reduced-transparency:reduce){.b{background:var(--glass);-webkit-backdrop-filter:none;backdrop-filter:none}}</style>
       <div class="b${THEME === "dark" || (THEME === "auto" && pageIsDark()) ? " dark" : ""}"><button class="go" title="Fill this form (⌥⇧F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4 7.5 8 11.5l4-4M3 14h10"/></svg><span class="t">Fill form</span></button><span class="k">⌥⇧F</span><button class="x" title="Hide on this page" aria-label="Hide the Fill form button">×</button></div>`;
@@ -144,6 +145,9 @@
     };
     pill.style.setProperty("--ja-bottom", bottomOffset() + "px");
     document.documentElement.appendChild(pill);
+    // Drag it to any of six spots; the panel opens in the same spot.
+    const P = window.__jaPlace, box = sh.querySelector(".b");
+    if (P && box) { P.track(box, bottomOffset()); P.draggable(box, go, sh, bottomOffset()); go.title = "Fill this form (⌥⇧F). Drag to move."; }
     loadFont();
   }
   chrome.storage.local.get({ showPill: true, pillEverywhere: true, theme: "auto" }).then(({ showPill: on, pillEverywhere, theme }) => {

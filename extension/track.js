@@ -10,25 +10,80 @@
   const PATH_FIRST = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com|jobvite\.com|rippling\.com)$/i;
   const SUBDOMAIN = /^([a-z0-9-]+)\.(?:wd\d+\.)?(myworkdayjobs\.com|myworkdaysite\.com|bamboohr\.com|breezy\.hr|applytojob\.com|icims\.com|eightfold\.ai|paylocity\.com)$/i;
   const titleCase = (s) => s.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  // Job boards and ATS vendors: never the employer, even when they are the page's host or site name.
+  const PLATFORM = /^(greenhouse|lever|ashby|ashbyhq|workday|myworkdayjobs|smartrecruiters|workable|jobvite|bamboo ?hr|icims|breezy|jazz ?hr|linkedin|indeed|handshake|joinhandshake|glassdoor|ziprecruiter|wellfound|angellist|simplify|paylocity|rippling|teamtailor|recruitee|personio|dover|gem|careers?|jobs?|recruiting|apply|hiring|talent)$/i;
+  const GENERIC_SUB = /^(recruiting|careers?|jobs?|apply|hr|talent|hire|hiring|www|app|portal|external)$/i;
+  // schema.org JobPosting, which most career sites embed for search engines.
+  function jobPosting() {
+    const found = [];
+    const walk = (o) => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) return o.forEach(walk); const t = o["@type"]; if (t === "JobPosting" || (Array.isArray(t) && t.includes("JobPosting"))) found.push(o); if (o["@graph"]) walk(o["@graph"]); };
+    for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) { try { walk(JSON.parse(sc.textContent)); } catch (e) {} }
+    return found[0] || null;
+  }
+  const orgName = (o) => clean(o && (typeof o === "string" ? o : o.name));
   function company() {
+    const jp = jobPosting();
+    if (jp && orgName(jp.hiringOrganization) && !PLATFORM.test(orgName(jp.hiringOrganization))) return orgName(jp.hiringOrganization);
     const t = clean(document.title);
     // "Job Application for X at Acme", "X - Acme", "Acme - X | Lever" ...
     let m = t.match(/\bat ([^|–—-]{2,60})$/i);
-    if (m) return clean(m[1]);
+    if (m && !PLATFORM.test(clean(m[1]))) return clean(m[1]);
+    // "Role | Acme | Handshake": drop the platform's own segment, then the segment that isn't the role is the employer.
+    const segs = t.split(/\s+[|–—·]\s+|\s+-\s+/).map(clean).filter(Boolean).filter((x) => !PLATFORM.test(x.replace(/\.(com|io|co)$/i, "")));
+    const ROLE = /\b(intern(ship)?|analyst|associate|engineer|developer|designer|scientist|manager|consultant|specialist|coordinator|assistant|director|lead|fellow|co-?op|apprentice|trainee|representative|executive|application|position|job|role|summer|program)\b/i;
+    if (segs.length >= 2) { const non = segs.filter((x) => !ROLE.test(x) && x.length <= 60); if (non.length) return non[0]; }
     const og = document.querySelector('meta[property="og:site_name"]');
     const ogv = og && clean(og.content);
-    if (ogv && !/greenhouse|lever|ashby|workday|smartrecruiters|workable|jobvite|bamboo|icims|breezy|jazz|linkedin|indeed/i.test(ogv)) return ogv;
+    if (ogv && !PLATFORM.test(ogv) && !/greenhouse|lever|ashby|workday|smartrecruiters|workable|jobvite|bamboo|icims|breezy|jazz|linkedin|indeed|handshake/i.test(ogv)) return ogv;
+    // Handshake and similar boards print the employer next to the title.
+    const emp = document.querySelector('[data-hook="employer-name"], a[href*="/e/"][href*="joinhandshake"], a[href^="/e/"], [class*="employer-name" i], [class*="company-name" i], [data-testid*="company" i]');
+    if (emp && clean(emp.textContent) && clean(emp.textContent).length < 60) return clean(emp.textContent);
     const h = location.hostname.replace(/^www\./, "");
-    const segs = location.pathname.split("/").filter(Boolean);
+    const path = location.pathname.split("/").filter(Boolean);
     const q = new URLSearchParams(location.search);
     if (q.get("for")) return titleCase(q.get("for"));
-    if (PATH_FIRST.test(h) && segs[0] && !/^(embed|jobs|j|o|v\d+)$/i.test(segs[0])) return titleCase(decodeURIComponent(segs[0]));
+    if (PATH_FIRST.test(h) && path[0] && !/^(embed|jobs|j|o|v\d+)$/i.test(path[0])) return titleCase(decodeURIComponent(path[0]));
     m = h.match(SUBDOMAIN);
-    if (m) return titleCase(m[1].replace(/^careers-|-careers$/i, ""));
+    if (m && !GENERIC_SUB.test(m[1])) return titleCase(m[1].replace(/^careers-|-careers$/i, ""));
     // careers.acme.com / jobs.acme.co.uk / acme.com/careers
     const parts = h.split(".");
     const core = parts.length > 2 && /^(co|com|org|net|ac)$/.test(parts[parts.length - 2]) ? parts[parts.length - 3] : parts[parts.length - 2];
+    if (core && PLATFORM.test(core)) return "";
     return titleCase(core || h);
+  }
+
+  // Basic facts about the job, read from the posting: pay, location, on-site or remote, type, dates.
+  function jobInfo() {
+    const jp = jobPosting() || {};
+    const info = {};
+    const money = (n) => { const v = Number(n); return !isFinite(v) ? "" : v >= 1000 ? "$" + Math.round(v).toLocaleString("en-US") : "$" + (Math.round(v * 100) / 100).toLocaleString("en-US"); };
+    const UNIT = { HOUR: "/hr", DAY: "/day", WEEK: "/wk", MONTH: "/mo", YEAR: "/yr" };
+    const bs = jp.baseSalary && (jp.baseSalary.value || jp.baseSalary);
+    if (bs && (bs.minValue != null || bs.maxValue != null || bs.value != null)) {
+      const lo = bs.minValue != null ? bs.minValue : bs.value, hi = bs.maxValue;
+      info.pay = (hi != null && hi !== lo ? `${money(lo)}–${money(hi)}` : money(lo)) + (UNIT[String(bs.unitText || "").toUpperCase()] || "");
+    }
+    const locs = [].concat(jp.jobLocation || []).map((l) => l && l.address).filter(Boolean).map((a) => [a.addressLocality, a.addressRegion].filter(Boolean).join(", ")).filter(Boolean);
+    if (locs.length) info.location = [...new Set(locs)].slice(0, 3).join(" · ");
+    if (/TELECOMMUTE/i.test(jp.jobLocationType || "")) info.workplace = "Remote";
+    if (jp.employmentType) info.type = [].concat(jp.employmentType).map((x) => titleCase(String(x).toLowerCase().replace(/_/g, " "))).join(", ");
+    if (jp.datePosted) info.posted = String(jp.datePosted).slice(0, 10);
+    if (jp.validThrough) info.deadline = String(jp.validThrough).slice(0, 10);
+    // Fallbacks from the page text when the posting has no structured data.
+    const body = clean(document.body ? document.body.innerText : "").slice(0, 60000);
+    if (!info.pay) {
+      const m = body.match(/\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\s?[kK]?(?:\s?(?:-|–|—|to)\s?\$?\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\s?[kK]?)?(?:\s?(?:\/|per|an|a)\s?(?:hour|hr|year|yr|annum|month|week))?/);
+      if (m && /\d/.test(m[0])) info.pay = clean(m[0]).replace(/\s?(?:per|an|a)\s?(hour|hr)$/i, "/hr").replace(/\s?(?:per|an|a)\s?(year|yr|annum)$/i, "/yr");
+    }
+    if (!info.location) {
+      const el = document.querySelector('[data-automation-id="locations"], [data-automation-id="location"], .location, [class*="job-location" i], [class*="jobLocation" i], [data-testid*="location" i], [class*="posting-categories"] .location');
+      const v = el && clean(el.textContent).replace(/^locations?:?\s*/i, "");
+      if (v && v.length < 90) info.location = v;
+    }
+    if (!info.workplace) { const w = body.match(/\b(remote|hybrid|on-?site|in-?office)\b/i); if (w) info.workplace = titleCase(w[1].toLowerCase().replace(/-/, "-")); }
+    if (!info.type) { const ty = body.match(/\b(internship|full[- ]time|part[- ]time|contract|co-?op|temporary)\b/i); if (ty) info.type = titleCase(ty[1].toLowerCase()); }
+    for (const k of Object.keys(info)) if (!info[k]) delete info[k]; else info[k] = String(info[k]).slice(0, 120);
+    return info;
   }
   const companyKey = (s) => words(s).filter((w) => !/^(inc|llc|ltd|corp|corporation|co|company|group|plc|gmbh|the|technologies|technology|labs)$/.test(w)).join(" ");
 
@@ -127,5 +182,5 @@
       return { id: f.id, label: f.label, title: titleHit, kw: kws.length, score: (titleHit ? 10 : 0) + kws.length };
     }).filter((x) => x.score >= 3).sort((a, b) => b.score - a.score);
   }
-  window.__jaTrack = { company, companyKey, jaccard, jobKey, isSuccess, SUCCESS, MONTHS, monthNum, pdf, clean, terms, fit, families };
+  window.__jaTrack = { company, jobInfo, jobPosting, companyKey, jaccard, jobKey, isSuccess, SUCCESS, MONTHS, monthNum, pdf, clean, terms, fit, families };
 })();

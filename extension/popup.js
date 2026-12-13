@@ -3,14 +3,8 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": 
 // Plain-language routing reason (the engine's reason string carries raw verb scores).
 const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r || "") ? "the posting's wording" : /title/.test(r || "") ? "the job title" : "the default";
 (async () => {
-  // Theme: Auto follows the system here and the page's background on job sites.
-  const setTheme = (t) => {
-    if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
-    document.querySelectorAll("#theme button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
-  };
-  setTheme((await chrome.storage.local.get({ theme: "auto" })).theme);
-  document.querySelectorAll("#theme button").forEach((b) => (b.onclick = () => { setTheme(b.dataset.t); chrome.storage.local.set({ theme: b.dataset.t }); }));
-  $("ver").textContent = "v" + chrome.runtime.getManifest().version;
+  $("ver").textContent = chrome.runtime.getManifest().version;
+  $("x").onclick = () => window.close();
   document.querySelectorAll(".la").forEach((b) => (b.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL("apps.html") + b.dataset.h }); window.close(); }));
   const cfg = await chrome.runtime.sendMessage({ type: "config" }).catch(() => null);
   const profile = (cfg && cfg.profile) || { resume: { variants: {}, default: "" } };
@@ -28,36 +22,33 @@ const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r |
     const pct = live.total ? Math.round((100 * live.done) / live.total) : 100;
     $("out").hidden = false;
     $("out").innerHTML = `<div><b class="n">${live.done}/${live.total}</b> done · ${esc(label(r.variant))}</div><div class="bar"><i style="width:${pct}%"></i></div>` +
-      (live.left.length ? `<div class="mut">Still needs you:</div><ul>${live.left.slice(0, 8).map((q) => `<li>${esc(q)}</li>`).join("")}${live.left.length > 8 ? `<li class="mut">+${live.left.length - 8} more</li>` : ""}</ul>` : `<div class="mut">All filled. Use “Final check” on the page.</div>`);
+      (live.left.length ? `<div class="mut">Still needs you:</div><ul>${live.left.slice(0, 8).map((q) => `<li>${esc(q)}</li>`).join("")}${live.left.length > 8 ? `<li class="mut">+${live.left.length - 8} more</li>` : ""}</ul>` : `<div class="mut">All filled. Read it over, then send it yourself.</div>`);
   };
   const k = tab && tab.id != null ? "report_" + tab.id : null;
   if (k) showReport((await chrome.storage.session.get(k))[k]);
 
   if (!tab || tab.id == null) {
-    $("det").innerHTML = `<span class="mut">Can't read this page (browser pages and the Web Store are off limits).</span>`;
+    $("det").innerHTML = `<span class="mut">Formerly can't read this page. Browser pages and the Web Store are off limits.</span>`;
   } else try {
     const d = await chrome.runtime.sendMessage({ type: "popup-detect", tabId: tab.id });
     if (d && !d.error && d.variant) {
       detected = d.variant;
-      $("det").innerHTML = `<div class="t" title="${esc(d.title)}">${esc(d.title || "(no title found)")}</div><div class="mut">${esc(d.ats === "generic" ? "Form" : d.ats[0].toUpperCase() + d.ats.slice(1))} · <b>${esc(label(d.variant))}</b></div><div class="mut" style="font-size:11.5px">Picked by ${esc(why(d.reason))}</div>`;
+      $("det").innerHTML = `<div class="t" title="${esc(d.title)}">${esc(d.title || "(no title found)")}</div><div class="mut" style="margin-top:4px"><span class="stamp">${esc(d.ats === "generic" ? "Form" : d.ats[0].toUpperCase() + d.ats.slice(1))}</span> Resume picked by ${esc(why(d.reason))}</div>`;
       $("v").options[0].textContent = `Auto → ${label(d.variant)}`;
-    } else $("det").innerHTML = `<span class="mut">No application form found in this tab yet. Fill still tries the generic rules.</span>`;
-  } catch (e) { $("det").innerHTML = `<span class="mut">Can't read this page (browser pages and the Web Store are off limits).</span>`; }
+    } else $("det").innerHTML = `<span class="mut">No application form on this page yet. Fill form still tries the usual fields.</span>`;
+  } catch (e) { $("det").innerHTML = `<span class="mut">Formerly can't read this page. Browser pages and the Web Store are off limits.</span>`; }
 
   $("pv").onclick = () => {
     const v = $("v").value === "auto" ? detected || (profile.resume && profile.resume.default) : $("v").value;
     if (variants[v] && variants[v].file) chrome.tabs.create({ url: chrome.runtime.getURL(variants[v].file) });
     else chrome.tabs.create({ url: chrome.runtime.getURL("apps.html#profile") });
   };
-  const { showPill } = await chrome.storage.local.get({ showPill: true });
-  $("pill").checked = showPill;
-  $("pill").onchange = () => chrome.storage.local.set({ showPill: $("pill").checked });
-  $("pillAll").checked = (await chrome.runtime.sendMessage({ type: "everywhere-state" }).catch(() => ({}))).on || false;
-  $("pillAll").onchange = async () => {
-    // Needs access to all sites: Chrome asks. The background script saves the setting once it's granted.
-    if ($("pillAll").checked) $("pillAll").checked = await chrome.permissions.request({ origins: ["https://*/*"] }).catch(() => false);
-    else chrome.runtime.sendMessage({ type: "everywhere-off" }).catch(() => {});
-  };
+  // A newer version on GitHub (copies installed from the release zip only; the Web Store updates by itself).
+  const update = await chrome.runtime.sendMessage({ type: "check-updates" }).catch(() => null);
+  if (update && update.status === "available") {
+    $("upd").hidden = false;
+    $("upd").innerHTML = `Version ${esc(update.latest)} is out · <a href="https://github.com/yypark120/formerly#updating" target="_blank" rel="noopener">How to update</a>`;
+  }
 
   $("go").onclick = async () => {
     if (!tab || tab.id == null) { $("out").hidden = false; $("out").textContent = "No form found in this tab."; return; }

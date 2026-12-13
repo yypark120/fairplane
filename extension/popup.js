@@ -8,7 +8,9 @@ const why = (r) => /manual/.test(r || "") ? "you picked it" : /posting/.test(r |
 (async () => {
   $("ver").textContent = chrome.runtime.getManifest().version;
   $("x").onclick = () => window.close();
-  document.querySelectorAll(".la").forEach((b) => (b.onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL("apps.html") + b.dataset.h }); window.close(); }));
+  // Wait for the tab to open before closing: closing the popup first can drop the request.
+  const openTab = async (url) => { try { await chrome.tabs.create({ url }); } finally { window.close(); } };
+  document.querySelectorAll(".la").forEach((b) => (b.onclick = () => openTab(chrome.runtime.getURL("apps.html") + b.dataset.h)));
   const cfg = await chrome.runtime.sendMessage({ type: "config" }).catch(() => null);
   const profile = (cfg && cfg.profile) || { resume: { variants: {}, default: "" } };
   const variants = (profile.resume && profile.resume.variants) || {};

@@ -1565,6 +1565,9 @@
       .p.bp{border-radius:14px}
       .bp .go,.bp .lb .row select,.bp .lb .btn,.bp .dashb,.fill .chk,.fill .dup{border-radius:10px!important}
       .bp .lb .card{border-radius:12px}
+      .fill .stk{width:auto;height:auto;margin:6px 16px 0 0;padding:7px 11px;border-radius:10px;background:#ffc24d;transform:none;filter:none;box-shadow:0 0 0 1px rgba(22,19,15,.15) inset}
+      .fill .stk:hover{transform:none;background:#ffb520}.fill .stk svg{display:none}
+      .fill .stk span{max-width:none;white-space:nowrap;font:650 12.5px/1 var(--sans)}
       .pill{border-radius:12px}.pill span{font:700 13px/1 var(--sans)}.pill .pc{font-family:var(--mono);border-left:1.5px dashed var(--rule)}
       `;
   function renderPanel(report) {

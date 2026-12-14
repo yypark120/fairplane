@@ -79,7 +79,7 @@ function renderSummary() {
   $$("#sRows .lrow").forEach((b) => (b.onclick = () => { const it = $(`#appList .item[data-id="${CSS.escape(b.dataset.id)}"]`); if (it) it.click(); }));
   // Stickers: a rosette when an offer is in, a tag for a run of weeks with at least one sent.
   $("#offerBadge").hidden = !offers;
-  $("#offerText").textContent = offers > 1 ? `${offers} offers!` : "Offer!";
+  $("#offerText").innerHTML = offers > 1 ? `<b>${offers}</b>offers` : "<b>1</b>offer";
   if (!$("#rosettePetals").childElementCount) $("#rosettePetals").innerHTML = Array.from({ length: 16 }, (_, i) => { const a = (Math.PI * 2 * i) / 16; return `<circle cx="${(50 + 34 * Math.cos(a)).toFixed(1)}" cy="${(48 + 34 * Math.sin(a)).toFixed(1)}" r="9"/>`; }).join("");
   const now = weekStart(new Date()), WEEK = 7 * 864e5;
   const weeks = Array.from({ length: 8 }, (_, i) => new Date(now.getTime() - (7 - i) * WEEK));
@@ -90,7 +90,7 @@ function renderSummary() {
   const thisWeek = counts[7];
   let streak = 0; for (let i = counts[7] ? 7 : 6; i >= 0 && counts[i]; i--) streak++;
   $("#streakBadge").hidden = streak < 2;
-  $("#streakText").textContent = `${streak} weeks running`;
+  $("#streakText").innerHTML = `<svg class="flame" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.2c.4 2.2-.6 3.4-1.7 4.6C5.8 7 4.6 8.2 4.6 10.2A3.6 3.6 0 0 0 8 14a3.6 3.6 0 0 0 3.6-3.7c0-1.6-.8-2.6-1.4-3.3-.1 1-.6 1.7-1.3 2 .5-2.6-.1-5.3-.3-7.8Z"/></svg>${streak}-week streak`;
   $("#sWeek").textContent = `${thisWeek} sent this week`;
   const last = Math.max(...APPS.map((a) => new Date(a.submitted || a.started).getTime() || 0));
   $("#sLine").textContent = offers ? `An offer is in. Congratulations.`

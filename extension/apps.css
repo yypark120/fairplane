@@ -737,3 +737,20 @@ body.dash .drawer.pass { background: var(--surface-strong); -webkit-backdrop-fil
 .log #weeks { display: flex; flex-direction: column; } .log #weeks .bars { flex: 1; height: auto; min-height: 112px; }
 /* Segmented controls sit inside a 10px track, so their buttons take the inner radius. */
 nav button, .seg button { border-radius: 7px; }
+
+/* Logbook header extras sit on the right of the header band, inside the card, so they never cover the column headings.
+   The streak is a warm amber chip with a flame, sized by its text; the offer rosette drops its tails and holds the count. */
+.log .lhd { min-height: 70px; box-sizing: border-box; }
+.log .lhd #sClock { margin-right: auto; }
+.log .badge { bottom: auto; left: auto; }
+.log .tag { top: 21px; right: 100px; width: auto; height: 28px; padding: 0 11px 0 9px; transform: none; filter: none; border-radius: 999px; background: color-mix(in srgb, var(--brand) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 55%, transparent); }
+.log .tag svg { display: none; }
+.log .tag span { display: flex; align-items: center; gap: 5px; margin: 0; font: 650 12.5px/1 var(--ui); color: var(--text); }
+.log .tag span svg.flame { display: block; position: static; width: 14px; height: 14px; flex: none; fill: var(--brand); stroke: color-mix(in srgb, var(--brand) 70%, #000); stroke-width: 1; }
+.log .rosette { right: 22px; top: 4px; width: 62px; height: 62px; transform: rotate(6deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
+.log .rosette .tail { display: none; }
+.log .rosette span { margin: 0; max-width: none; font-size: 8.5px; line-height: 1; letter-spacing: .01em; }
+.log .rosette span b { display: block; margin-bottom: 1px; font-size: 15px; line-height: 1; }
+.log:has(#streakBadge:not([hidden])) .lhd { padding-right: 250px; }
+.log .tag::before { content: none; display: none; }
+.log .tag span svg.flame path { fill: var(--brand); }

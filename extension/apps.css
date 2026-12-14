@@ -751,6 +751,15 @@ nav button, .seg button { border-radius: 7px; }
 .log .rosette .tail { display: none; }
 .log .rosette span { margin: 0; max-width: none; font-size: 8.5px; line-height: 1; letter-spacing: .01em; }
 .log .rosette span b { display: block; margin-bottom: 1px; font-size: 15px; line-height: 1; }
-.log:has(#streakBadge:not([hidden])) .lhd { padding-right: 250px; }
+.log .lhd svg { flex: none; }
+.log .lhd #sClock { white-space: nowrap; }
+/* Room on the right for whichever stickers are showing; the streak chip moves to the corner when there's no rosette. */
+.log:has(#streakBadge:not([hidden])) .lhd { padding-right: 172px; }
+.log:has(#offerBadge:not([hidden])) .lhd { padding-right: 100px; }
+.log:has(#streakBadge:not([hidden])):has(#offerBadge:not([hidden])) .lhd { padding-right: 250px; }
+.log:has(#offerBadge[hidden]) .tag { right: 18px; }
+/* A narrow logbook with both stickers drops the date before anything wraps. */
+.side > .log { container-type: inline-size; }
+@container (max-width: 460px) { .log:has(#streakBadge:not([hidden])):has(#offerBadge:not([hidden])) .lhd #sClock { display: none; } }
 .log .tag::before { content: none; display: none; }
 .log .tag span svg.flame path { fill: var(--brand); }

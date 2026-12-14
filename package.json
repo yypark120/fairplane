@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/validate_roles.mjs && node test/rules_test.mjs",
+    "test": "node test/validate_roles.mjs && node test/rules_test.mjs && node test/jobinfo_test.mjs",
     "test:browser": "node test/browser_test.mjs",
     "screenshots": "node test/screenshots.mjs"
   },

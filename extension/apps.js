@@ -79,7 +79,7 @@ function renderSummary() {
   $$("#sRows .lrow").forEach((b) => (b.onclick = () => { const it = $(`#appList .item[data-id="${CSS.escape(b.dataset.id)}"]`); if (it) it.click(); }));
   // Stickers: a rosette when an offer is in, a tag for a run of weeks with at least one sent.
   $("#offerBadge").hidden = !offers;
-  $("#offerText").textContent = offers > 1 ? `${offers} offers!` : "Offer!";
+  $("#offerText").innerHTML = offers > 1 ? `<b>${offers}</b>offers` : "<b>1</b>offer";
   if (!$("#rosettePetals").childElementCount) $("#rosettePetals").innerHTML = Array.from({ length: 16 }, (_, i) => { const a = (Math.PI * 2 * i) / 16; return `<circle cx="${(50 + 34 * Math.cos(a)).toFixed(1)}" cy="${(48 + 34 * Math.sin(a)).toFixed(1)}" r="9"/>`; }).join("");
   const now = weekStart(new Date()), WEEK = 7 * 864e5;
   const weeks = Array.from({ length: 8 }, (_, i) => new Date(now.getTime() - (7 - i) * WEEK));
@@ -90,7 +90,7 @@ function renderSummary() {
   const thisWeek = counts[7];
   let streak = 0; for (let i = counts[7] ? 7 : 6; i >= 0 && counts[i]; i--) streak++;
   $("#streakBadge").hidden = streak < 2;
-  $("#streakText").textContent = `${streak} weeks running`;
+  $("#streakText").innerHTML = `<svg class="flame" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 1.2c.4 2.2-.6 3.4-1.7 4.6C5.8 7 4.6 8.2 4.6 10.2A3.6 3.6 0 0 0 8 14a3.6 3.6 0 0 0 3.6-3.7c0-1.6-.8-2.6-1.4-3.3-.1 1-.6 1.7-1.3 2 .5-2.6-.1-5.3-.3-7.8Z"/></svg>${streak}-week streak`;
   $("#sWeek").textContent = `${thisWeek} sent this week`;
   const last = Math.max(...APPS.map((a) => new Date(a.submitted || a.started).getTime() || 0));
   $("#sLine").textContent = offers ? `An offer is in. Congratulations.`
@@ -208,6 +208,8 @@ $("#exportCsv").onclick = () => {
   download(`applications-${new Date().toISOString().slice(0, 10)}.csv`, [cols.concat(extra).join(",")].concat(APPS.map((a) => cols.map((c) => csvCell(a[c])).concat(extra.map((c) => csvCell((a.info || {})[c]))).join(","))).join("\n"), "text/csv");
 };
 $("#exportJson").onclick = () => download(`applications-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(APPS, null, 2), "application/json");
+// Import column names for posting details, with the other names trackers use for them.
+const INFO_COLS = { pay: ["salary", "compensation"], location: ["city"], workplace: ["remote", "work model"], type: ["job type", "employment type"], posted: ["posted date"], deadline: ["apply by", "due"] };
 function parseCsv(text) {
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++) {
@@ -232,7 +234,10 @@ $("#importFile").onchange = async (e) => {
     const key = url ? T.jobKey(url) : `imported:${T.companyKey(company)}:${title.toLowerCase()}`;
     if (APPS.some((a) => a.key === key || (a.companyKey === T.companyKey(company) && (a.title || "").toLowerCase() === title.toLowerCase()))) continue;
     const iso = date && !isNaN(Date.parse(date)) ? new Date(date).toISOString() : new Date().toISOString();
-    APPS.push({ id: r.id || crypto.randomUUID(), key, url, company, companyKey: T.companyKey(company), title, status: r.status && STATUS[r.status] ? r.status : "submitted", started: iso, submitted: iso, imported: true, variant: r.variant || "", answers: r.answers || [] });
+    // Posting details: a JSON export carries them under info; a CSV export (and most trackers) has them as columns.
+    const info = { ...(r.info && typeof r.info === "object" ? r.info : {}) };
+    for (const [k, alts] of Object.entries(INFO_COLS)) { const v = [k, ...alts].map((c) => r[c]).find((x) => x != null && String(x).trim()); if (v && !info[k]) info[k] = String(v).trim(); }
+    APPS.push({ id: r.id || crypto.randomUUID(), key, url, company, companyKey: T.companyKey(company), title, status: r.status && STATUS[r.status] ? r.status : "submitted", started: iso, submitted: iso, imported: true, variant: r.variant || "", ...(r.ats ? { ats: r.ats } : {}), ...(Object.keys(info).length ? { info } : {}), answers: r.answers || [] });
     n++;
   }
   APPS.sort((a, b) => Date.parse(b.submitted || b.started) - Date.parse(a.submitted || a.started));
@@ -473,7 +478,7 @@ async function restore(input) {
 }
 $("#restoreFile").onchange = (e) => restore(e.target);
 $("#sRestoreFile").onchange = (e) => restore(e.target);
-$("#wipe").onclick = async () => { if (!confirm("Delete every application and saved answer? Settings stay.")) return; await store.set({ apps: [], learned: [] }); APPS = []; LEARNED = []; renderApps(); renderAnswers(); said("Deleted."); };
+$("#wipe").onclick = async () => { if (!confirm("Delete every application and saved answer? Settings stay.")) return; await store.set({ apps: [], learned: [], postInfo: {} }); APPS = []; LEARNED = []; renderApps(); renderAnswers(); said("Deleted."); };
 
 // ---------- setup ----------
 let step = 0;

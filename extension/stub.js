@@ -169,4 +169,16 @@
     mo.observe(document.documentElement, { childList: true, subtree: true });
     setTimeout(() => mo.disconnect(), 60000);
   }, () => {});
+  // Job postings on supported job sites: ask the extension to note the posting's details (pay, location, dates),
+  // so they go with the application when it's filled, which is often on a page that doesn't show them.
+  // Known job sites only; top frame, plus Greenhouse's embedded board frame. Read locally; nothing is sent anywhere.
+  if (KNOWN && (isTop || /(^|\.)greenhouse\.io$/i.test(location.hostname))) {
+    let last = "", iv = null;
+    const scan = (again) => { if (!extAlive()) return clearInterval(iv); const u = location.href.split("#")[0]; if ((u === last && !again) || isLogin()) return; last = u; send({ type: "post-scan" }).catch(() => {}); };
+    // Sites that render late (Workday, Ashby) get a second look; it only adds details the first one missed.
+    setTimeout(() => scan(), 2500); setTimeout(() => scan(true), 8000);
+    // Single-page sites change the job without a page load: rescan when the address changes.
+    iv = setInterval(() => { if (location.href.split("#")[0] !== last) setTimeout(() => scan(), 2000); }, 1500);
+    setTimeout(() => clearInterval(iv), 30 * 60e3);
+  }
 })();

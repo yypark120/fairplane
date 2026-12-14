@@ -1,8 +1,8 @@
-# Updraft privacy policy
+# Fairplane privacy policy
 
 Last updated: December 13, 2026
 
-Updraft is a browser extension that fills job applications from a profile you enter. This policy covers the extension as published on the Chrome Web Store and on GitHub.
+Fairplane is a browser extension that fills job applications from a profile you enter. This policy covers the extension as published on the Chrome Web Store and on GitHub.
 
 ## What the extension stores
 
@@ -32,4 +32,4 @@ Delete applications and saved answers in Settings, or remove the extension: Chro
 
 ## Contact
 
-Questions about this policy: open an issue at https://github.com/yypark120/updraft/issues.
+Questions about this policy: open an issue at https://github.com/yypark120/fairplane/issues.

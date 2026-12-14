@@ -73,7 +73,7 @@ try {
   check(app && (app.answers || []).some((a) => a.a === "Python"), "keeps the answers sent");
   const learned = (await storage(b.sw, "learned")).learned || [];
   check(learned.some((x) => x.text === "Python" && /programming language/i.test(x.q)), "remembers an answer the user typed", JSON.stringify(learned.map((x) => x.text)));
-  check(learned.length === 1, "remembers nothing Updraft filled itself", JSON.stringify(learned.map((x) => x.text)));
+  check(learned.length === 1, "remembers nothing Fairplane filled itself", JSON.stringify(learned.map((x) => x.text)));
   check(errs.length === 0, "no errors on the application page", errs.join(" | "));
   await page.close();
 
@@ -121,10 +121,10 @@ try {
   const nApps = ((await storage(b.sw, "apps")).apps || []).length;
   await page.click('nav [data-tab="settings"]');
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#backup")]);
-  const backupPath = join(mkdtempSync(join(tmpdir(), "updraft-backup-")), "backup.json");
+  const backupPath = join(mkdtempSync(join(tmpdir(), "fairplane-backup-")), "backup.json");
   await dl.saveAs(backupPath);
   const backup = JSON.parse(readFileSync(backupPath, "utf8"));
-  check(backup.updraft_backup === 1 && backup.data.apps.length === nApps && backup.data.profileOverride && Object.keys(backup.data.resumeFiles || {}).length === 2, "backup holds the profile, resumes and log");
+  check(backup.fairplane_backup === 1 && backup.data.apps.length === nApps && backup.data.profileOverride && Object.keys(backup.data.resumeFiles || {}).length === 2, "backup holds the profile, resumes and log");
   await b.sw.evaluate(() => chrome.storage.local.clear());
   page.once("dialog", (d) => d.accept());
   await page.setInputFiles("#restoreFile", backupPath);

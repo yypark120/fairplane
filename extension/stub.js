@@ -1,4 +1,4 @@
-// Lightweight content script. On known ATS hosts it answers pings and shows the on-page "Updraft"
+// Lightweight content script. On known ATS hosts it answers pings and shows the on-page "Fairplane"
 // button when a form appears. On other https sites (company career pages) it stays silent unless the
 // URL or title looks like a job page and the form passes a stricter application check. The full
 // engine (content.js) loads only when needed.
@@ -62,10 +62,10 @@
 
   // UI font (IBM Plex, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
   const loadFont = () => window.__jaFont || (window.__jaFont = send({ type: "font" }).then((r) => {
-    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Updraft Plex")) return;
+    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Fairplane Plex")) return;
     const bytes = (b64) => { const b = atob(b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
-    const faces = [new FontFace("Updraft Plex", bytes(r.b64), { weight: "100 700" })];
-    if (r.mono) faces.push(new FontFace("Updraft Plex Mono", bytes(r.mono), { weight: "500 700" }));
+    const faces = [new FontFace("Fairplane Plex", bytes(r.b64), { weight: "100 700" })];
+    if (r.mono) faces.push(new FontFace("Fairplane Plex Mono", bytes(r.mono), { weight: "500 700" }));
     return Promise.all(faces.map((ff) => ff.load().then(() => document.fonts.add(ff))));
   }).catch(() => {}));
 
@@ -118,7 +118,7 @@
       :host{all:initial}
       .b{--paper:#fcfaf5;--ink:#16130f;--ink2:rgba(22,19,15,.66);--rule:rgba(22,19,15,.22);--hover:rgba(22,19,15,.06);--sh:drop-shadow(0 0 .6px rgba(60,40,10,.55)) drop-shadow(0 10px 14px rgba(60,40,10,.2));
         position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483646;touch-action:none;color:var(--ink);filter:var(--sh);
-        font:600 13.5px/1 "Updraft Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;animation:in .4s cubic-bezier(.22,1,.36,1)}
+        font:600 13.5px/1 "Fairplane Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;animation:in .4s cubic-bezier(.22,1,.36,1)}
       .tk{display:flex;align-items:stretch;height:44px;border-radius:12px;background:var(--paper);overflow:hidden;
         --notch:radial-gradient(circle at calc(100% - 38px) 0,transparent 5px,#000 5.5px) top/100% 51% no-repeat,radial-gradient(circle at calc(100% - 38px) 100%,transparent 5px,#000 5.5px) bottom/100% 51% no-repeat;-webkit-mask:var(--notch);mask:var(--notch)}
       .b.dark{--paper:#24211c;--ink:#f3f0ea;--ink2:rgba(243,240,234,.72);--rule:rgba(255,255,255,.22);--hover:rgba(255,255,255,.07);--sh:drop-shadow(0 0 .6px rgba(255,255,255,.35)) drop-shadow(0 10px 14px rgba(0,0,0,.45))}
@@ -130,7 +130,7 @@
       .go i{align-self:stretch;display:grid;place-items:center;width:40px;background:#ffc24d;color:#16130f;border-right:1px solid rgba(22,19,15,.18)}
       .go svg{width:17px;height:17px;transform:rotate(45deg)}
       .go .t{letter-spacing:-.01em}
-      .k{margin-left:2px;font:600 11px/1 "Updraft Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--ink2)}
+      .k{margin-left:2px;font:600 11px/1 "Fairplane Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--ink2)}
       .x{justify-content:center;width:38px;border-left:1.5px dashed var(--rule);color:var(--ink2);font-size:16px}.x:hover{color:var(--ink)}
       button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
       @media (prefers-reduced-motion:reduce){.b{animation:none}}</style>

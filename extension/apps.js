@@ -208,6 +208,8 @@ $("#exportCsv").onclick = () => {
   download(`applications-${new Date().toISOString().slice(0, 10)}.csv`, [cols.concat(extra).join(",")].concat(APPS.map((a) => cols.map((c) => csvCell(a[c])).concat(extra.map((c) => csvCell((a.info || {})[c]))).join(","))).join("\n"), "text/csv");
 };
 $("#exportJson").onclick = () => download(`applications-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(APPS, null, 2), "application/json");
+// Import column names for posting details, with the other names trackers use for them.
+const INFO_COLS = { pay: ["salary", "compensation"], location: ["city"], workplace: ["remote", "work model"], type: ["job type", "employment type"], posted: ["posted date"], deadline: ["apply by", "due"] };
 function parseCsv(text) {
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++) {
@@ -232,7 +234,10 @@ $("#importFile").onchange = async (e) => {
     const key = url ? T.jobKey(url) : `imported:${T.companyKey(company)}:${title.toLowerCase()}`;
     if (APPS.some((a) => a.key === key || (a.companyKey === T.companyKey(company) && (a.title || "").toLowerCase() === title.toLowerCase()))) continue;
     const iso = date && !isNaN(Date.parse(date)) ? new Date(date).toISOString() : new Date().toISOString();
-    APPS.push({ id: r.id || crypto.randomUUID(), key, url, company, companyKey: T.companyKey(company), title, status: r.status && STATUS[r.status] ? r.status : "submitted", started: iso, submitted: iso, imported: true, variant: r.variant || "", answers: r.answers || [] });
+    // Posting details: a JSON export carries them under info; a CSV export (and most trackers) has them as columns.
+    const info = { ...(r.info && typeof r.info === "object" ? r.info : {}) };
+    for (const [k, alts] of Object.entries(INFO_COLS)) { const v = [k, ...alts].map((c) => r[c]).find((x) => x != null && String(x).trim()); if (v && !info[k]) info[k] = String(v).trim(); }
+    APPS.push({ id: r.id || crypto.randomUUID(), key, url, company, companyKey: T.companyKey(company), title, status: r.status && STATUS[r.status] ? r.status : "submitted", started: iso, submitted: iso, imported: true, variant: r.variant || "", ...(r.ats ? { ats: r.ats } : {}), ...(Object.keys(info).length ? { info } : {}), answers: r.answers || [] });
     n++;
   }
   APPS.sort((a, b) => Date.parse(b.submitted || b.started) - Date.parse(a.submitted || a.started));

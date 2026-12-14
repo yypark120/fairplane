@@ -5,7 +5,7 @@ Everything the store asks for is in this folder or in the repository. Only the f
 ## First submission (about 30 minutes, plus review time)
 
 1. **Register as a developer.** Go to the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), sign in with the Google account you want to publish under, accept the agreement and pay the one-time $5 fee. When asked whether you're a trader, choose non-trader if this is a free personal project.
-2. **Get the store package.** Download `Updraft-chrome-web-store.zip` from the [latest release](https://github.com/yypark120/updraft/releases/latest). Upload this file, not `Updraft.zip`: the store needs `manifest.json` at the top level of the zip.
+2. **Get the store package.** Download `Fairplane-chrome-web-store.zip` from the [latest release](https://github.com/yypark120/fairplane/releases/latest). Upload this file, not `Fairplane.zip`: the store needs `manifest.json` at the top level of the zip.
 3. **Create the item.** In the dashboard, click **New item** and upload the zip.
 4. **Fill in the tabs.** Copy each field from [LISTING.md](LISTING.md): the Store listing tab (description, category, screenshots, promo tile), the Privacy tab (single purpose, permission justifications, data usage, privacy policy URL) and the Distribution tab.
 5. **Submit for review.** Reviews usually take a few days. Since 3.1.0 the extension asks at install only for the listed job sites; access to all HTTPS sites is an optional permission requested from Settings, which should keep reviews out of the slower in-depth queue.

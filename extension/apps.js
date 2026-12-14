@@ -13,7 +13,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "n
 // Application stages, in order. The extension sets the first three; the user sets the rest when they hear back.
 const STATUS = { started: "Started", attempted: "Submit clicked", submitted: "Submitted", oa: "Assessment", interview: "Interview", offer: "Offer", rejected: "Rejected", withdrawn: "Withdrawn" };
 const SENT = new Set(["submitted", "oa", "interview", "offer", "rejected", "withdrawn"]);
-// Entries that aren't applications: Updraft logs a page as "started" when it fills it, which also catches
+// Entries that aren't applications: Fairplane logs a page as "started" when it fills it, which also catches
 // sign-in pages, confirmation screens and test forms. They're kept (duplicate checks still see them) but left
 // out of the counts, and the summary offers to review or delete them.
 const ROLE = /\b(intern(ship)?s?|co-?op|analyst|associate|engineer(ing)?|developer|designer|scientist|science|manager|management|consultant|consulting|specialist|coordinator|assistant|executive|representative|director|officer|lead|fellows?(hip)?|residency|apprentice(ship)?|trainee|technician|strategist|strategy|researcher|research|operations|product|sales|marketing|finance|banking|accountant|administrator|architect|writer|editor|recruiter|advisor|planner|program)\b/i;
@@ -459,18 +459,18 @@ $("#rerunSetup").onclick = () => openSetup();
 // answers and settings. Restoring replaces what's here.
 $("#backup").onclick = async () => {
   const data = await chrome.storage.local.get(null);
-  const file = { updraft_backup: 1, version: chrome.runtime.getManifest().version, exported: new Date().toISOString(), data };
-  download(`Updraft backup ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(file), "application/json");
+  const file = { fairplane_backup: 1, version: chrome.runtime.getManifest().version, exported: new Date().toISOString(), data };
+  download(`Fairplane backup ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(file), "application/json");
   said("Backup downloaded.");
 };
 async function restore(input) {
   const f = input.files && input.files[0]; input.value = "";
   if (!f) return;
   let file;
-  try { file = JSON.parse(await f.text()); } catch (e) { alert("That file isn't an Updraft backup."); return; }
-  if (!file || (file.updraft_backup || file.formerly_backup) !== 1 || !file.data || typeof file.data !== "object") { alert("That file isn't an Updraft backup."); return; }
+  try { file = JSON.parse(await f.text()); } catch (e) { alert("That file isn't a Fairplane backup."); return; }
+  if (!file || (file.fairplane_backup || file.updraft_backup || file.formerly_backup) !== 1 || !file.data || typeof file.data !== "object") { alert("That file isn't a Fairplane backup."); return; }
   const n = (file.data.apps || []).length;
-  if (!confirm(`Replace everything in Updraft with this backup from ${fmtDate(file.exported)}? It has ${n} application${n === 1 ? "" : "s"}. What's here now will be lost.`)) return;
+  if (!confirm(`Replace everything in Fairplane with this backup from ${fmtDate(file.exported)}? It has ${n} application${n === 1 ? "" : "s"}. What's here now will be lost.`)) return;
   delete file.data.ai;
   await chrome.storage.local.clear();
   await chrome.storage.local.set({ ...file.data, setupDone: true });
@@ -532,13 +532,13 @@ $("#setup").addEventListener("keydown", (e) => { if (e.key === "Escape") closeSe
 // ---------- version ----------
 async function renderVersion(force) {
   const v = chrome.runtime.getManifest().version;
-  $("#verLine").textContent = `Updraft ${v}. Checking…`;
+  $("#verLine").textContent = `Fairplane ${v}. Checking…`;
   const u = await chrome.runtime.sendMessage({ type: "check-updates", force }).catch(() => null);
   const line = !u || u.status === "unknown" ? "Couldn't reach GitHub just now."
     : u.status === "store" ? "Chrome Web Store keeps it up to date."
     : u.status === "available" ? `Version ${u.latest} is out.`
     : "You have the latest version.";
-  $("#verLine").innerHTML = `Updraft ${h(v)}. ${h(line)}${u && u.status === "available" ? ` <a href="https://github.com/yypark120/updraft#updating" target="_blank" rel="noopener">How to update</a>` : ""}`;
+  $("#verLine").innerHTML = `Fairplane ${h(v)}. ${h(line)}${u && u.status === "available" ? ` <a href="https://github.com/yypark120/fairplane#updating" target="_blank" rel="noopener">How to update</a>` : ""}`;
   $("#checkUpd").hidden = !!(u && u.status === "store");
 }
 $("#checkUpd").onclick = () => renderVersion(true);

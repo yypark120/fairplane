@@ -8,7 +8,9 @@ import { ROOT } from "./lib.mjs";
 const DOCS = join(ROOT, "docs/screenshots"), STORE = join(ROOT, "store");
 mkdirSync(DOCS, { recursive: true }); mkdirSync(STORE, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const day = (n) => new Date(Date.now() - n * 864e5).toISOString();
+// A fixed Sunday, so the demo week is full and the images don't change from run to run.
+const T0 = new Date("2026-12-13T13:00:00").getTime();
+const day = (n) => new Date(T0 - n * 864e5).toISOString();
 
 // A made-up applications log. Every company here is fictional.
 const APPS = [
@@ -32,6 +34,7 @@ const LEARNED = [
 async function shoot(scheme) {
   const b = await launch({ colorScheme: scheme });
   try {
+    await b.context.clock.setFixedTime(new Date(T0));
     await seed(b.sw, { ...demoState(), apps: APPS, learned: LEARNED, theme: "auto" });
     const out = (name) => [join(DOCS, `${name}${scheme === "dark" ? "-dark" : ""}.png`), join(STORE, `${name}${scheme === "dark" ? "-dark" : ""}.png`)];
     const save = async (page, name) => {
@@ -83,7 +86,7 @@ await shoot("dark");
   await page.setContent(`<style>
     body{margin:0;width:440px;height:280px;display:flex;align-items:center;justify-content:center;gap:22px;background:#ebebef;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f}
     img{width:96px;height:96px} h1{font-size:40px;margin:0;letter-spacing:-.02em} p{margin:6px 0 0;font-size:16px;color:#55555c;max-width:220px;line-height:1.35}</style>
-    <img src="data:image/png;base64,${icon}"><div><h1>Updraft</h1><p>Fill job applications from a profile in your browser.</p></div>`);
+    <img src="data:image/png;base64,${icon}"><div><h1>Fairplane</h1><p>Fill job applications from a profile in your browser.</p></div>`);
   await page.screenshot({ path: join(STORE, "promo-small.png"), scale: "css" });
   await b.close();
 }

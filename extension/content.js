@@ -1,4 +1,4 @@
-// Updraft engine. Runs in ATS pages (and their iframes). Local only: no network calls.
+// Fairplane engine. Runs in ATS pages (and their iframes). Local only: no network calls.
 // Never clicks Submit (it may press a multi-step form's Next / Save and Continue), never presses Enter in form fields (one Workday search-box exception),
 // never touches passwords / CAPTCHAs / account creation, never writes essays.
 (() => {
@@ -902,8 +902,8 @@
     if (el.tagName === "SELECT") { const o = el.selectedOptions[0]; return o && el.value ? o.text.trim() : ""; }
     return el.value || "";
   }
-  // Fields the user touched (real input, change or click; Updraft's own events are untrusted). Only these
-  // are remembered, so values from Updraft or a site's resume parser are never saved as the user's answers.
+  // Fields the user touched (real input, change or click; Fairplane's own events are untrusted). Only these
+  // are remembered, so values from Fairplane or a site's resume parser are never saved as the user's answers.
   const TOUCHED = [];
   for (const t of ["input", "change", "click"]) document.addEventListener(t, (e) => { if (e.isTrusted && !(e.target.closest && e.target.closest("[id^=job-autofill]"))) { TOUCHED.push(e.composedPath()[0] || e.target); if (TOUCHED.length > 300) TOUCHED.shift(); } }, true);
   const touched = (u) => { const els = (u.els && u.els.length ? u.els : [u.el]).filter((e) => e && e.isConnected); if (!els.length) return false; const box = container(els); return TOUCHED.some((t) => els.includes(t) || els.some((e) => e.contains(t)) || (box && box.contains(t))); };
@@ -915,7 +915,7 @@
     r.unfilled.forEach((u, i) => {
       if (!PANEL.remember.get(i) || !rememberable(u) || !isFilled(u) || !touched(u)) return;
       const text = valueOf(u); if (!text || PLACEHOLDER.test(text) || ID_LIKE.test(text.trim())) return;
-      // Updraft filled this question itself: that is its own answer, not one the user gave.
+      // Fairplane filled this question itself: that is its own answer, not one the user gave.
       if (r.filled.some((x) => qKey(x.q) === qKey(u.q))) return;
       const q = cleanQ(u.q), nq = norm(q);
       const coSpecific = WHY_CO.test(nq) || (APP && APP.company && text.toLowerCase().includes(APP.company.toLowerCase()));
@@ -1072,9 +1072,9 @@
     for (let i = 0; i < 5; i++) {
       await sleep(4000);
       if (moved() || !btn.isConnected || (PANEL && PANEL.report !== report)) break;
-      btn.setAttribute("data-updraft-next", "1");
-      try { await send({ type: "main-click", selector: "[data-updraft-next]" }); } catch (e) {}
-      btn.removeAttribute("data-updraft-next");
+      btn.setAttribute("data-fairplane-next", "1");
+      try { await send({ type: "main-click", selector: "[data-fairplane-next]" }); } catch (e) {}
+      btn.removeAttribute("data-fairplane-next");
     }
     await sleep(1000);
     if (!moved()) say("The site didn't move on. Check the page for errors, then click its next button.", true);
@@ -1420,10 +1420,10 @@
   };
   // UI font (IBM Plex, OFL): loaded from bytes so pages can't read extension files and font-src CSP doesn't apply.
   const loadFont = () => window.__jaFont || (window.__jaFont = send({ type: "font" }).then((r) => {
-    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Updraft Plex")) return;
+    if (!r || !r.b64 || [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Fairplane Plex")) return;
     const bytes = (b64) => { const b = atob(b64); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
-    const faces = [new FontFace("Updraft Plex", bytes(r.b64), { weight: "100 700" })];
-    if (r.mono) faces.push(new FontFace("Updraft Plex Mono", bytes(r.mono), { weight: "500 700" }));
+    const faces = [new FontFace("Fairplane Plex", bytes(r.b64), { weight: "100 700" })];
+    if (r.mono) faces.push(new FontFace("Fairplane Plex Mono", bytes(r.mono), { weight: "500 700" }));
     return Promise.all(faces.map((ff) => ff.load().then(() => document.fonts.add(ff))));
   }).catch(() => {}));
   let PANEL = null;
@@ -1443,7 +1443,7 @@
       .wrap{--glass:rgba(252,250,245,.86);--glass2:rgba(22,19,15,.06);--glass3:rgba(22,19,15,.12);--edge:rgba(255,255,255,.75);--sheen:rgba(255,255,255,.5);--ink:#16130f;--ink2:rgba(22,19,15,.76);--ink3:rgba(22,19,15,.6);--rule:rgba(22,19,15,.1);--bad:#b8341b;--ok:#1f7a3a;--btn:#16130f;--btnfg:#fcfaf5;--brand:#f5a524;--paper:#fcfaf5;
         --shadow:0 0 0 .5px rgba(60,40,10,.16),0 1px 0 rgba(255,255,255,.8) inset,0 20px 46px -12px rgba(60,40,10,.4);
         --blur:blur(28px) saturate(1.6);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-        --sans:"Updraft Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:"Updraft Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
+        --sans:"Fairplane Plex",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:"Fairplane Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
       .wrap.dark{--glass:rgba(27,26,24,.86);--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.13);--edge:rgba(255,255,255,.1);--sheen:rgba(255,255,255,.05);--ink:#f3f0ea;--ink2:rgba(243,240,234,.82);--ink3:rgba(243,240,234,.64);--rule:rgba(255,255,255,.1);--bad:#ff7b5e;--ok:#6fd08c;--btn:#f3f0ea;--btnfg:#151413;--paper:#24211c;
         --shadow:0 0 0 .5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset,0 20px 46px -12px rgba(0,0,0,.7)}
       .p,.pill{position:fixed;right:16px;bottom:var(--ja-bottom,16px);z-index:2147483647;font:400 13px/1.45 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;
@@ -1584,8 +1584,8 @@
     const order = report.unfilled.map((u, i) => i).sort((a, b) => report.unfilled[b].required - report.unfilled[a].required);
     sh.innerHTML = `<style>${UI_CSS}</style>
       <div class="wrap${isDark() ? " dark" : ""}">
-      <div class="p fill bp" role="dialog" aria-label="Updraft">
-        <div class="hd"><b>Updraft</b><span class="bpt">Check-in</span><span class="tag">${h(report.ats)}</span><button class="ib th" title="Theme: auto" aria-label="Switch theme">◐</button><button class="ib mn" title="Minimize" aria-label="Minimize">–</button><button class="ib x" title="Close" aria-label="Close">×</button></div>
+      <div class="p fill bp" role="dialog" aria-label="Fairplane">
+        <div class="hd"><b>Fairplane</b><span class="bpt">Check-in</span><span class="tag">${h(report.ats)}</span><button class="ib th" title="Theme: auto" aria-label="Switch theme">◐</button><button class="ib mn" title="Minimize" aria-label="Minimize">–</button><button class="ib x" title="Close" aria-label="Close">×</button></div>
         <div class="bar"><i style="width:0"></i></div>
         <div class="cr"><div class="cnt" aria-live="polite"></div>
         <button class="stk" hidden aria-label="Check every field before you submit"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50.0,1.0 57.1,9.6 66.8,4.0 70.5,14.5 81.5,12.5 81.4,23.6 92.4,25.5 88.5,36.0 98.3,41.5 91.0,50.0 98.3,58.5 88.5,64.0 92.4,74.5 81.4,76.4 81.5,87.5 70.5,85.5 66.8,96.0 57.1,90.4 50.0,99.0 42.9,90.4 33.2,96.0 29.5,85.5 18.5,87.5 18.6,76.4 7.6,74.5 11.5,64.0 1.7,58.5 9.0,50.0 1.7,41.5 11.5,36.0 7.6,25.5 18.6,23.6 18.5,12.5 29.5,14.5 33.2,4.0 42.9,9.6"/></svg><span>Check it →</span></button></div>
@@ -1600,9 +1600,9 @@
           ${report.filled.length ? `<details><summary>Filled (${report.filled.length})</summary><ul>${report.filled.map((f) => `<li><span class="d">✓</span><span class="q">${h(f.q.slice(0, 70))}<span class="w">${h(f.value)}</span></span></li>`).join("")}</ul></details>` : ""}
         </div>
         <div class="act"><button class="pri nx" title="Alt+Shift+N">Next field</button><button class="fa" title="Fill the form again (⌥⇧F): refills empty fields and re-attaches a removed resume">Fill again</button><button class="vf" title="Re-read every filled field and list required fields still empty">Check fields</button><button class="un" title="Put every field back the way it was before the last fill">Undo</button></div>
-        <div class="ft"><span class="n">${report.step > 1 ? `Step ${report.step} · ` : ""}${report.ms} ms</span> · Updraft never clicks Submit. <button class="lnk apps">Applications</button></div>
+        <div class="ft"><span class="n">${report.step > 1 ? `Step ${report.step} · ` : ""}${report.ms} ms</span> · Fairplane never clicks Submit. <button class="lnk apps">Applications</button></div>
       </div>
-      <button class="pill" aria-label="Open Updraft"><span>Updraft</span><b class="pc"></b></button>
+      <button class="pill" aria-label="Open Fairplane"><span>Fairplane</span><b class="pc"></b></button>
       </div>`;
     const $ = (s) => sh.querySelector(s);
     const wrap = $(".wrap"), msg = $(".msg");
@@ -1782,8 +1782,8 @@
     const info = (APP && APP.info) || (T && T.jobInfo ? T.jobInfo() : {}) || {};
     const role = ((det && det.title) || (APP && APP.title) || "").replace(company ? new RegExp("\\s+(at|@|-|–|—|\\|)\\s+" + company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".*$", "i") : /$^/, "");
     const fld = (k, v, cls = "") => `<div class="f ${cls}"><small>${k}</small><span title="${h(v || "")}">${h(v || "—")}</span></div>`;
-    sh.innerHTML = `<style>${UI_CSS}</style><div class="wrap${isDark() ? " dark" : ""}"><div class="p launch bp" role="dialog" aria-label="Updraft">
-      <div class="hd"><b>Updraft</b><span class="bpt">Boarding pass</span><span class="ver">${h(VERSION)}</span><button class="ib x" title="Close" aria-label="Close">×</button></div>
+    sh.innerHTML = `<style>${UI_CSS}</style><div class="wrap${isDark() ? " dark" : ""}"><div class="p launch bp" role="dialog" aria-label="Fairplane">
+      <div class="hd"><b>Fairplane</b><span class="bpt">Boarding pass</span><span class="ver">${h(VERSION)}</span><button class="ib x" title="Close" aria-label="Close">×</button></div>
       <div class="lb">
         <div class="route"><div class="end"><small>From</small><b>YOU</b><span>${h(((profile.identity || {}).first_name) || "Applicant")}</span></div>
           <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.5 9.5 12 9 4.5 11 4l4 7 6-1.5c1 0 1.6.6 1.5 1.3-.1.6-.6 1-1.2 1.1L15.5 13l-3.2 7-2 .5.6-6.5-6.6 3.8z"/></svg>

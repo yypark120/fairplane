@@ -16,7 +16,7 @@ const FIXTURE = readFileSync(join(ROOT, "test/fixtures/apply.html"), "utf8");
 // grants access to all HTTPS sites up front, standing in for the user granting the optional permission
 // (a headless browser can't click Chrome's permission prompt).
 export function cleanCopy({ allSites = false } = {}) {
-  const out = mkdtempSync(join(tmpdir(), "updraft-"));
+  const out = mkdtempSync(join(tmpdir(), "fairplane-"));
   const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "extension"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   for (const f of files) { const to = join(out, f.slice("extension/".length)); mkdirSync(dirname(to), { recursive: true }); cpSync(join(ROOT, f), to); }
   if (allSites) {
@@ -29,7 +29,7 @@ export function cleanCopy({ allSites = false } = {}) {
 
 export async function launch({ headless = true, viewport = { width: 1280, height: 800 }, colorScheme = "light", allSites = true } = {}) {
   const ext = cleanCopy({ allSites });
-  const userData = mkdtempSync(join(tmpdir(), "updraft-profile-"));
+  const userData = mkdtempSync(join(tmpdir(), "fairplane-profile-"));
   const context = await chromium.launchPersistentContext(userData, {
     channel: "chromium", headless, viewport, colorScheme, deviceScaleFactor: 2,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],

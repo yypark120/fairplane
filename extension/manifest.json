@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Updraft",
-  "version": "3.6.0",
+  "name": "Fairplane",
+  "version": "3.6.1",
   "description": "Fills job applications from your own profile, attaches the right resume and tracks what you applied to. Never clicks submit.",
   "permissions": [
     "activeTab",
@@ -71,7 +71,7 @@
     }
   ],
   "action": {
-    "default_title": "Updraft",
+    "default_title": "Fairplane",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

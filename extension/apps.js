@@ -478,7 +478,7 @@ async function restore(input) {
 }
 $("#restoreFile").onchange = (e) => restore(e.target);
 $("#sRestoreFile").onchange = (e) => restore(e.target);
-$("#wipe").onclick = async () => { if (!confirm("Delete every application and saved answer? Settings stay.")) return; await store.set({ apps: [], learned: [] }); APPS = []; LEARNED = []; renderApps(); renderAnswers(); said("Deleted."); };
+$("#wipe").onclick = async () => { if (!confirm("Delete every application and saved answer? Settings stay.")) return; await store.set({ apps: [], learned: [], postInfo: {} }); APPS = []; LEARNED = []; renderApps(); renderAnswers(); said("Deleted."); };
 
 // ---------- setup ----------
 let step = 0;

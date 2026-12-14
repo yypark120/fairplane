@@ -53,37 +53,98 @@
   }
 
   // Basic facts about the job, read from the posting: pay, location, on-site or remote, type, dates.
+  // Structured data (schema.org JobPosting) wins; then labeled fields on the page; then careful phrase matches,
+  // which only count when the wording is specific ("$30/hr", "hybrid", "apply by March 1, 2027").
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const parseDay = (s) => { if (/^\d{4}-\d{2}-\d{2}/.test(String(s))) return String(s).slice(0, 10); const d = new Date(String(s).replace(/(\d)(st|nd|rd|th)\b/, "$1").replace(/^Sept\b/i, "Sep")); return isNaN(d) || d.getFullYear() < 2000 ? "" : isoDay(d); };
+  const DATE_RE = "(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}|\\d{1,2}/\\d{1,2}/\\d{2,4}|\\d{4}-\\d{2}-\\d{2})";
+  const AMT = "\\$\\s?\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?(?:\\s?[kK]\\b)?";
+  const PAY_UNIT = { hour: "/hr", hr: "/hr", hourly: "/hr", year: "/yr", yr: "/yr", annum: "/yr", annually: "/yr", annual: "/yr", month: "/mo", mo: "/mo", monthly: "/mo", week: "/wk", wk: "/wk", weekly: "/wk" };
+  function payFromText(t) {
+    const range = `(${AMT}(?:\\s?(?:-|–|—|to)\\s?${AMT.replace("\\$", "\\$?")})?)`;
+    const big = (m) => /^\s?(m|b|mm|million|billion)\b/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 9));
+    const tidy = (x) => x.replace(/\s+/g, "").replace(/(-|to|—)/g, "–").replace(/\.00(?=\D|$)/g, "");
+    // "$30/hr", "$25 - $35 per hour", "$80,000 a year", "$7,000/month"
+    for (const m of t.matchAll(new RegExp(`${range}\\s?(?:USD\\s?)?(?:/|per|an|a)\\s?(hour|hr|year|yr|annum|month|mo|week|wk)\\b`, "gi")))
+      if (!big(m) && /[1-9]/.test(m[1])) return tidy(m[1]) + PAY_UNIT[m[2].toLowerCase()];
+    // "Hourly pay range: $25 - $35", "Salary: $80,000–$95,000 annually"
+    for (const m of t.matchAll(new RegExp(`\\b(pay|salary|compensation|base pay|pay range|pay rate|hourly rate|hourly|wage|stipend)\\b[^$.]{0,40}${range}(?:\\s?(?:USD)?\\s?(hourly|annually|annual|monthly|weekly))?`, "gi"))) {
+      if (big(m) || !/[1-9]/.test(m[2])) continue;
+      const unit = m[3] ? PAY_UNIT[m[3].toLowerCase()] : /hourly|wage/i.test(m[1]) ? "/hr" : "";
+      if (unit || /[-–—]|to/.test(m[2])) return tidy(m[2]) + unit;
+    }
+    return "";
+  }
+  function workplaceFrom(t) {
+    const lab = t.match(/\b(?:workplace type|location type|remote type|remote status|work (?:model|arrangement|style|type|location))\s*[:\-–]?\s*(fully remote|remote|hybrid|on-?site|in[- ]office|in[- ]person)/i);
+    const norm = (w) => /hybrid/i.test(w) ? "Hybrid" : /remote/i.test(w) ? "Remote" : "On-site";
+    if (lab) return norm(lab[1]);
+    if (/\bhybrid\b/i.test(t)) return "Hybrid";
+    if (/\b(fully remote|100% remote|remote[- ]first|remote (?:position|role|opportunity|internship)|work from home|work remotely)\b/i.test(t)) return "Remote";
+    if (/\b(on-?site|in[- ]office|in[- ]person)\b[^.]{0,30}\b(5|five) days\b|\bfully (on-?site|in[- ]person)\b|\b(?:this|the) (?:role|position|internship|job) is (?:fully )?(?:on-?site|in[- ]person|in[- ]office)\b|\b(?:on-?site|in[- ]office) (?:role|position|internship)\b/i.test(t)) return "On-site";
+    return "";
+  }
+  function postedFrom(raw) {
+    const wd = document.querySelector('[data-automation-id="postedOn"]');
+    const t = (wd ? wd.textContent + "\n" : "") + raw;
+    const m = t.match(new RegExp(`(^|[^a-z])posted\\s*(?:on|date)?\\s*:?\\s*(today|just now|yesterday|(\\d+)(\\+)?\\s*(day|week|month)s?\\s+ago|${DATE_RE})`, "i"));
+    if (!m || /re$/i.test(t.slice(Math.max(0, m.index - 2), m.index + m[1].length)) || m[4]) return "";
+    const v = m[2].toLowerCase();
+    if (/^(today|just now)$/.test(v)) return isoDay(new Date());
+    if (v === "yesterday") return isoDay(new Date(Date.now() - 864e5));
+    if (m[3]) return "~" + isoDay(new Date(Date.now() - (+m[3]) * { day: 1, week: 7, month: 30 }[m[5].toLowerCase()] * 864e5));
+    return parseDay(m[2]);
+  }
+  function deadlineFrom(raw) {
+    const m = raw.match(new RegExp(`\\b(?:apply by|application deadline|deadline to apply|applications? (?:will )?(?:close|closes|are due|due)|closing date|apply before)\\s*(?:on|by|is)?\\s*:?\\s*(${DATE_RE})`, "i"));
+    return m ? parseDay(m[1]) : "";
+  }
   function jobInfo() {
     const jp = jobPosting() || {};
     const info = {};
     const money = (n) => { const v = Number(n); return !isFinite(v) ? "" : v >= 1000 ? "$" + Math.round(v).toLocaleString("en-US") : "$" + (Math.round(v * 100) / 100).toLocaleString("en-US"); };
     const UNIT = { HOUR: "/hr", DAY: "/day", WEEK: "/wk", MONTH: "/mo", YEAR: "/yr" };
-    const bs = jp.baseSalary && (jp.baseSalary.value || jp.baseSalary);
-    if (bs && (bs.minValue != null || bs.maxValue != null || bs.value != null)) {
+    const bs0 = [].concat(jp.baseSalary || [])[0];
+    const bs = bs0 && (bs0.value || bs0);
+    if (bs && (bs.minValue != null || bs.maxValue != null || (bs.value != null && typeof bs.value !== "object"))) {
       const lo = bs.minValue != null ? bs.minValue : bs.value, hi = bs.maxValue;
-      info.pay = (hi != null && hi !== lo ? `${money(lo)}–${money(hi)}` : money(lo)) + (UNIT[String(bs.unitText || "").toUpperCase()] || "");
+      if (Number(lo) > 0 || Number(hi) > 0) info.pay = (hi != null && hi !== lo ? `${money(lo)}–${money(hi)}` : money(lo != null ? lo : hi)) + (UNIT[String(bs.unitText || bs0.unitText || "").toUpperCase()] || "");
     }
     const locs = [].concat(jp.jobLocation || []).map((l) => l && l.address).filter(Boolean).map((a) => [a.addressLocality, a.addressRegion].filter(Boolean).join(", ")).filter(Boolean);
     if (locs.length) info.location = [...new Set(locs)].slice(0, 3).join(" · ");
     if (/TELECOMMUTE/i.test(jp.jobLocationType || "")) info.workplace = "Remote";
     if (jp.employmentType) info.type = [].concat(jp.employmentType).map((x) => titleCase(String(x).toLowerCase().replace(/_/g, " "))).join(", ");
-    if (jp.datePosted) info.posted = String(jp.datePosted).slice(0, 10);
-    if (jp.validThrough) info.deadline = String(jp.validThrough).slice(0, 10);
-    // Fallbacks from the page text when the posting has no structured data.
-    const body = clean(document.body ? document.body.innerText : "").slice(0, 60000);
-    if (!info.pay) {
-      const m = body.match(/\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\s?[kK]?(?:\s?(?:-|–|—|to)\s?\$?\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\s?[kK]?)?(?:\s?(?:\/|per|an|a)\s?(?:hour|hr|year|yr|annum|month|week))?/);
-      if (m && /\d/.test(m[0])) info.pay = clean(m[0]).replace(/\s?(?:per|an|a)\s?(hour|hr)$/i, "/hr").replace(/\s?(?:per|an|a)\s?(year|yr|annum)$/i, "/yr");
-    }
+    if (jp.datePosted) info.posted = parseDay(jp.datePosted) || String(jp.datePosted).slice(0, 10);
+    if (jp.validThrough) info.deadline = parseDay(jp.validThrough) || String(jp.validThrough).slice(0, 10);
+    // Fallbacks from the page when the posting has no structured data.
+    const raw = (document.body ? document.body.innerText : "").slice(0, 80000);
+    const body = clean(raw);
+    if (!info.pay) info.pay = payFromText(body);
+    // Handshake and similar boards print "Hybrid∙St. Louis, MO" in the job's summary.
+    const glance = raw.match(/\b(Hybrid|Remote|Onsite|On-site)\s*[∙·•]\s*([A-Z][^\n∙·•]{2,60})/);
     if (!info.location) {
-      const el = document.querySelector('[data-automation-id="locations"], [data-automation-id="location"], .location, [class*="job-location" i], [class*="jobLocation" i], [data-testid*="location" i], [class*="posting-categories"] .location');
+      const el = document.querySelector('[data-automation-id="locations"], [data-automation-id="location"], .location, [class*="job-location" i], [class*="job__location" i], [class*="jobLocation" i], [data-testid*="location" i], [class*="posting-categories"] .location');
       const v = el && clean(el.textContent).replace(/^locations?:?\s*/i, "");
+      const lab = raw.match(/(?:^|\n)\s*(?:Job )?Locations?\s*(?::|\n)\s*([^\n]{3,80})/i) || raw.match(/\b(?:Job )?Locations?\s*:\s*([^\n.;|]{3,60})/i);
       if (v && v.length < 90) info.location = v;
+      else if (glance) info.location = clean(glance[2]);
+      else if (lab && !/^(type|requirements?)/i.test(lab[1])) info.location = clean(lab[1]);
     }
-    if (!info.workplace) { const w = body.match(/\b(remote|hybrid|on-?site|in-?office)\b/i); if (w) info.workplace = titleCase(w[1].toLowerCase().replace(/-/, "-")); }
-    if (!info.type) { const ty = body.match(/\b(internship|full[- ]time|part[- ]time|contract|co-?op|temporary)\b/i); if (ty) info.type = titleCase(ty[1].toLowerCase()); }
+    if (!info.workplace) info.workplace = glance ? (/hybrid/i.test(glance[1]) ? "Hybrid" : /remote/i.test(glance[1]) ? "Remote" : "On-site") : workplaceFrom([info.location || "", jp.title || "", body].join(" \n "));
+    if (!info.type) { const ty = (jp.title || document.title + " " + body.slice(0, 4000)).match(/\b(intern(?:ship)?|co-?op|full[- ]time|part[- ]time|contract|temporary)\b/i); if (ty) info.type = /^intern/i.test(ty[1]) ? "Internship" : titleCase(ty[1].toLowerCase()); }
+    if (!info.posted) info.posted = postedFrom(raw);
+    if (!info.deadline) info.deadline = deadlineFrom(raw);
     for (const k of Object.keys(info)) if (!info[k]) delete info[k]; else info[k] = String(info[k]).slice(0, 120);
     return info;
+  }
+  // What the posting page shows, for the background to keep until the application is filled.
+  function postingSnapshot() {
+    const jp = jobPosting();
+    const info = jobInfo();
+    const h1 = document.querySelector("h1, [data-automation-id='jobPostingHeader']");
+    const title = clean((jp && jp.title) || (h1 && h1.textContent) || document.title).slice(0, 160);
+    const co = company();
+    return { key: jobKey(location.href), url: location.href.split("#")[0], company: co, companyKey: companyKey(co), title, info, posting: !!jp || Object.keys(info).length >= 2 };
   }
   const companyKey = (s) => words(s).filter((w) => !/^(inc|llc|ltd|corp|corporation|co|company|group|plc|gmbh|the|technologies|technology|labs)$/.test(w)).join(" ");
 
@@ -202,5 +263,5 @@
     return cands.find((c) => c.length === 3 && /^[A-Z0-9]{3}$/.test(c) && !BLOCKED.has(c)) || "···";
   }
 
-  window.__jaTrack = { code3, company, jobInfo, jobPosting, companyKey, jaccard, jobKey, isSuccess, SUCCESS, MONTHS, monthNum, pdf, clean, terms, fit, families };
+  window.__jaTrack = { code3, company, jobInfo, postingSnapshot, jobPosting, companyKey, jaccard, jobKey, isSuccess, SUCCESS, MONTHS, monthNum, pdf, clean, terms, fit, families };
 })();

@@ -113,6 +113,9 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
     case "popup-detect": return reply(detectTab(msg.tabId));
     // ---- application log, saved answers, submission tracking (all local; see store below) ----
     case "app-start": return reply(appStart(msg.app, sender.tab && sender.tab.id));
+    case "post-scan": // from stub.js on a job site: read the posting's details in that frame and keep them
+      if (!sender.tab) return false;
+      return reply(postScan(sender.tab.id, sender.frameId));
     case "app-dupes": return reply(appDupes(msg.app));
     case "submit-attempt": return reply(submitAttempt(msg.app, sender.tab && sender.tab.id));
     case "app-submitted": if (sender.tab) chrome.storage.session.remove("sess_" + sender.tab.id); return reply(markSubmitted(msg.key, msg.how));
@@ -207,11 +210,44 @@ async function appStart(app, tabId) {
   const r = await withApps((apps) => {
     let a = apps.find((x) => x.key === app.key && !SENT.has(x.status));
     if (!a) { a = { id: crypto.randomUUID(), status: "started", started: new Date().toISOString(), ...app }; apps.unshift(a); }
-    else Object.assign(a, { title: app.title || a.title, company: app.company || a.company, variant: app.variant || a.variant, info: { ...(a.info || {}), ...(app.info || {}) }, updated: new Date().toISOString() });
+    else Object.assign(a, { title: app.title || a.title, company: app.company || a.company, variant: app.variant || a.variant, info: fillGaps(a.info, app.info), updated: new Date().toISOString() });
     return a;
   });
+  // Details read earlier from the posting page fill whatever the application form didn't show.
+  const post = await postFor(r);
+  if (post) await withApps((apps) => { const a = apps.find((x) => x.id === r.id); if (a) a.info = fillGaps(a.info, post.info); });
   if (tabId != null) chrome.storage.session.set({ ["sess_" + tabId]: { host: app.host, variant: app.variant, key: app.key, t: Date.now() } });
   return r;
+}
+// ---------- posting details ----------
+// When you open a job posting on a supported job site, the extension reads the posting's details (pay, location,
+// on-site or remote, type, date posted, deadline) from the page and keeps them here, on this computer, keyed by the
+// job's link. Application forms often leave those out, so they're added to the application when it's logged.
+// Nothing is fetched: this only reads the page you opened.
+const fillGaps = (base, more) => { const out = { ...(base || {}) }; for (const [k, v] of Object.entries(more || {})) if (v && !out[k]) out[k] = v; return Object.keys(out).length ? out : undefined; };
+const POST_MAX = 300, POST_DAYS = 45;
+async function postScan(tabId, frameId) {
+  const target = { tabId, frameIds: [frameId || 0] };
+  const [res] = await chrome.scripting.executeScript({ target, files: ["track.js"] }).then(() => chrome.scripting.executeScript({ target, func: () => window.__jaTrack.postingSnapshot() })).catch(() => [{}]);
+  const snap = res && res.result;
+  if (!snap || !snap.posting || !snap.key || !Object.keys(snap.info || {}).length) return { ok: false };
+  const posts = (await get("postInfo")) || {};
+  posts[snap.key] = { ...snap, info: fillGaps(snap.info, (posts[snap.key] || {}).info) || {}, t: Date.now() };
+  const cut = Date.now() - POST_DAYS * 864e5;
+  const keep = Object.entries(posts).filter(([, v]) => v.t > cut).sort((x, y) => y[1].t - x[1].t).slice(0, POST_MAX);
+  await put("postInfo", Object.fromEntries(keep));
+  // An application already logged for this job gets the details too (you came back to the posting later).
+  await withApps((apps) => { for (const a of apps) if (a.key === snap.key) a.info = fillGaps(a.info, snap.info); });
+  return { ok: true };
+}
+// The posting for an application: the same job link, or else (the form is on another site, as with Handshake's
+// "Apply externally") a posting at the same company with a similar title, opened in the last two days.
+async function postFor(app) {
+  if (!app) return null;
+  const posts = (await get("postInfo")) || {};
+  if (posts[app.key]) return posts[app.key];
+  const recent = Object.values(posts).filter((p) => p.companyKey && p.companyKey === app.companyKey && Date.now() - p.t < 2 * 864e5);
+  return recent.map((p) => [p, sim(p.title, app.title)]).filter(([, x]) => x >= 0.5).sort((x, y) => y[1] - x[1]).map(([p]) => p)[0] || null;
 }
 async function appDupes(app) {
   const apps = (await get("apps")) || [];

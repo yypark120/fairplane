@@ -17,6 +17,7 @@ Set it up once from your resume. On an application page, click Fill form (or pre
 
 • Attaches the resume that fits each posting, if you keep more than one
 • Logs every application with the company, job title, date, resume and the answers you sent
+• Saves the pay, location, work model and deadline from the job posting with each application
 • Warns you before you apply to the same job twice
 • Remembers your answers to new questions and fills them next time
 • Fills multi-page applications step by step, including repeating "Add experience" sections
@@ -26,7 +27,7 @@ Set it up once from your resume. On an application page, click Fill form (or pre
 
 Works with the major job application systems and with most application forms on company career sites. The full list is on the project page.
 
-Private by design: everything stays in your browser. No account, no server, no analytics, and this store version makes no network requests. It uses no AI.
+Private by design: everything stays in your browser. No account, no server, no analytics, and the extension makes no network requests. It uses no AI.
 
 Free and open source (MIT): https://github.com/yypark120/updraft
 ```
@@ -37,7 +38,7 @@ Free and open source (MIT): https://github.com/yypark120/updraft
 
 **Graphics:**
 - Store icon: `extension/icons/icon128.png`
-- Screenshots (1280x800, up to 5): `fill.png`, `applications.png`, `setup.png`, `profile.png`, `fill-dark.png`
+- Screenshots (1280x800, up to 5, light only): `hero.png`, `fill.png`, `setup.png`, `profile.png`, `answers.png`. `hero.png` is the portfolio's composite (the demo form with the check-in panel, tilted behind the applications log) rebuilt from `docs/screenshots/fill.png` and `applications.png` and scaled to 1280x800; `npm run screenshots` doesn't make it, so rebuild it after a visible change to either screen.
 - Small promo tile (440x280): `promo-small.png`
 
 **Website / support:** https://github.com/yypark120/updraft
@@ -58,11 +59,11 @@ Updraft fills job application forms from a profile the user enters, and keeps a 
 | unlimitedStorage | Resume PDFs and a long applications log can exceed the default storage quota. |
 | activeTab | Lets the toolbar button fill the form on the current tab when the user clicks it. |
 | scripting | Injects the form-filling script into the current tab when the user clicks the toolbar button or presses the keyboard shortcut. |
-| Host permissions | The listed job application systems (Greenhouse, Lever, Workday and others), where the Fill form button appears on application pages. Access to all HTTPS sites is an optional permission, requested only when the user turns on "Also on company career sites" in Settings, because many companies host applications on their own career sites. The script stays idle until the user clicks Fill form. |
+| Host permissions | The listed job application systems (Greenhouse, Lever, Workday and others), where the Fill form button appears on application pages. Access to all HTTPS sites is an optional permission, requested only when the user turns on "Also on company career sites" in Settings, because many companies host applications on their own career sites. On these sites Updraft also reads the open job posting's details (title, pay, location, deadline) into the user's applications log; they are stored on the device and never sent anywhere. On the optional sites the script does nothing until the user clicks Fill form. |
 
 **Remote code:** No, I am not using remote code. (All code ships in the package; pdf.js is bundled.)
 
-**Data usage:** Updraft sends no data anywhere, but it handles personal information on the device. Tick **Personally identifiable information** (name, address, email, phone) to be safe, then tick all three certifications: not sold or transferred to third parties, not used for purposes unrelated to the extension's single purpose, and not used to determine creditworthiness or for lending.
+**Data usage:** Updraft sends no data anywhere, but it handles personal information on the device. Tick **Personally identifiable information** (name, address, email, phone), **Web history** (the log keeps each application page's address and date) and **Website content** (posting details read from the page), then tick all three certifications: not sold or transferred to third parties, not used for purposes unrelated to the extension's single purpose, and not used to determine creditworthiness or for lending.
 
 **Privacy policy URL:** https://github.com/yypark120/updraft/blob/main/PRIVACY.md
 

@@ -1023,6 +1023,9 @@
   // After a step is filled with nothing required left, press the site's Next / Save and Continue.
   // Never a Submit, Apply or Review button: the last page always stays with the user.
   let ADVANCES = 0;
+  // Set once a page script (Claude via ardia / Claude in Chrome) drives the engine in this tab. That caller checks
+  // each step and presses the next button itself, so neither its runs nor the step watcher's follow-up runs advance.
+  let PAGE_DRIVEN = false;
   const NEXT_OK = /^(save (and|&) continue|continue|next|next step|save and next)$/;
   const NEXT_NEVER = /submit|apply|send|finish|review|complete|sign/;
   function emptyRequired() {
@@ -1036,7 +1039,7 @@
     return null;
   }
   async function maybeAdvance(report, atsCfg) {
-    if (!atsCfg.multi_step || !atsCfg.next || window !== top) return;
+    if (PAGE_DRIVEN || !atsCfg.multi_step || !atsCfg.next || window !== top) return;
     const { autoNext } = await chrome.storage.local.get({ autoNext: true }).catch(() => ({ autoNext: true }));
     if (!autoNext) return;
     const say = (t, bad) => PANEL && PANEL.say && PANEL.say(t, bad);
@@ -1892,6 +1895,7 @@
     if (d.__jobAutofill === "verify") return reply({ verify: verify() });
     if (d.__jobAutofill === "run") {
       if (!hasForm()) { if (window === top) relayToFrames(d, reply); return; }
+      PAGE_DRIVEN = true;
       guarded({ variant: d.variant, title: d.title, text: d.text }).then((r) => reply({ report: r }), (err) => reply({ error: String(err) + ' ' + (err && err.stack || '').slice(0, 400) }));
     }
   }

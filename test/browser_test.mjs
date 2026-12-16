@@ -245,6 +245,31 @@ try {
     check(want ? pressed === 1 : pressed === 0, want ? "workday: presses Save and Continue once the step is filled" : "workday: never presses Submit", `pressed ${pressed}`);
     await pg.close();
   }
+  // A run started by a page script (Claude via ardia) fills the step but leaves Save and Continue to that caller.
+  {
+    const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Information</h3><label for="fn">First Name*</label><input id="name--legalName--firstName" aria-required="true">
+      <label for="ln">Last Name*</label><input id="name--legalName--lastName" aria-required="true">
+      <label for="em">Email</label><input id="em" type="email"><button data-automation-id="pageFooterNextButton">Save and Continue</button>
+      <script>document.querySelector("button").addEventListener("click", () => { document.body.dataset.pressed = (+document.body.dataset.pressed || 0) + 1; });</script></body></html>`;
+    await seed(b2.sw, { pageTrigger: true });
+    await b2.context.unroute(WD).catch(() => {});
+    await b2.context.route(WD, (r) => r.fulfill({ contentType: "text/html", body }));
+    const pg = await b2.context.newPage();
+    await pg.goto(WD);
+    const res = await pg.evaluate(() => new Promise((done) => {
+      const id = "t" + Date.now();
+      addEventListener("message", (e) => { if (e.data && e.data.__jobAutofill === "result" && e.data.id === id) done(e.data.report ? "ok" : "error " + e.data.error); });
+      setTimeout(() => done("timeout"), 15000);
+      const go = () => postMessage({ __jobAutofill: "run", id, variant: "auto" }, "*");
+      setTimeout(go, 1500);
+    }));
+    await wait(5000);
+    const pressed = await pg.evaluate(() => +document.body.dataset.pressed || 0);
+    const first = await val(pg, "#name--legalName--firstName");
+    check(res === "ok" && !!first && pressed === 0, "workday: a page-triggered run fills the step but doesn't press Save and Continue", `${res}, first=${first}, pressed ${pressed}`);
+    await pg.close();
+    await seed(b2.sw, { pageTrigger: false });
+  }
 } finally {
   await b2.close();
 }

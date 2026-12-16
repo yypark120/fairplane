@@ -18,7 +18,8 @@
     },
     {
       "id": "sanctions",
-      "re": "sanction|export control|embargo|ofac|itar|ear\\b.*(control|regulat)",
+      "re": "sanction|export control|embargo|ofac|itar|ear\\b.*(control|regulat)|\\b(cuba|iran|north korea|syria)\\b",
+      "not": "citizen or national of the united states|lawful permanent resident|\\bu\\.?s\\.? person\\b",
       "answer": "answers.sanctions"
     },
     {
@@ -50,7 +51,8 @@
     },
     {
       "id": "citizen",
-      "re": "u\\.?s\\.? citizen|citizenship( status)?\\b|are you a citizen",
+      "re": "u\\.?s\\.? citizen|citizenship( status)?\\b|are you a citizen|citizen or national of the united states|\\bu\\.?s\\.? person\\b",
+      "not": "cuba|iran|north korea|syria|crimea|sanction|embargo|any of the following countries",
       "answer": "answers.us_citizen",
       "kinds": [
         "choice"

@@ -48,6 +48,10 @@ const cases = [
   ["Are you a previous Employee of PayPal or any of its subsidiaries?", "prior_emp"], ["Phone Device Type", "phone_type"],
   ["Do you or your spouse have, or plan to have, a role on a board, advisory group, management team, or any business interest in a company that competes?", "relatives"],
   ["Are you a citizen of, or located in, any sanctioned country (Cuba, Iran, North Korea, Syria)?", "sanctions"],
+  // Marvell (Workday): an export-control preamble that asks whether you are a US citizen/national/LPR. Was answered No as "sanctions".
+  ["The following questions are for the sole purpose of ensuring compliance with U.S. rules concerning the export of controlled or protected technologies or information, including but not limited to U.S. State Department regulations (collectively, \u201cExport Control Laws\u201d). Your answers to these questions will not automatically disqualify you. ARE YOU ONE OF THE FOLLOWING: Citizen or National of the United States. U.S. Lawful Permanent Resident. Person granted Refugee status in the United States. Person granted Asylee status in the United States.", "citizen"],
+  ["Are you a citizen of any of the following countries? Cuba, Iran, North Korea, Syria", "sanctions"],
+  ["Are you a U.S. person as defined under U.S. export control regulations?", "citizen"],
 ];
 const textCases = [["First Name", "first_name"], ["Legal Name", "legal_name"], ["Name", "full_name"], ["Preferred First Name", "pref_name"],
   ["Personal Details Full Name", "full_name"],

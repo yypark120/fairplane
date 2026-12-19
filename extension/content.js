@@ -254,6 +254,15 @@
     // "Ethnicity" can list races or just Hispanic / Not Hispanic: offer both answers' choices.
     if (rule.also && a) { const w = get(profile, rule.also); if (w) a = { ...a, choices: [...(a.choices || []), ...(typeof w === "string" ? [w] : Array.isArray(w) ? w : w.choices || [w.text])] }; }
     if (a.enabled === false) return null;
+    // Full-time, permanent start: the first month after graduation ("May 2028" -> "June 2028", "Summer 2028").
+    if (rule.id === "fulltime_start") {
+      const e = profile.education || {}, T = TK(), y = +e.end_year, m = T && T.monthNum(e.end_month);
+      if (!y) return null;
+      const nm = m ? (m % 12) + 1 : 6, ny = m === 12 ? y + 1 : y;
+      const season = (mm) => (mm >= 3 && mm <= 5 ? "Spring" : mm >= 6 && mm <= 8 ? "Summer" : mm >= 9 && mm <= 11 ? "Fall" : "Winter");
+      const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      a = { text: `${MN[nm - 1]} ${ny}`, choices: [`${season(nm)} ${ny}`, `${MN[nm - 1]} ${ny}`, `${MN[nm - 1].slice(0, 3)} ${ny}`, e.grad_text, `${season(m || 5)} ${y}`, String(ny)].filter(Boolean) };
+    }
     if (a.text == null && a.choices) a.text = a.choices[0];
     if (!a.choices && a.text != null) a.choices = [a.text];
     if (a.yes_if_company && a.yes_if_company.some((c) => new RegExp(`\\b${esc(c)}\\b`).test(company)))

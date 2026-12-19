@@ -4,6 +4,9 @@
 // Optional: paste the job title and the posting body (first ~3000 chars is plenty) so routing uses the
 // real posting instead of the form page, which on Greenhouse embeds carries almost no posting text.
 // (Remove any backtick or ${ from the pasted posting text.)
+// Wrapped in an async function so it returns its report both from javascript_tool and from
+// `ardia browse eval "$(cat <this file>)"` (a bare last expression made ardia return null).
+(async () => {
 const VARIANT = "auto";
 const TITLE = "";
 const POSTING = ``;
@@ -22,7 +25,7 @@ const r = !pong
   : !pong.hasForm ? { error: "extension loaded but no form found yet; wait 2 s and rerun" }
   : (await ask({ __jobAutofill: "run", variant: VARIANT, title: TITLE || undefined, text: POSTING || undefined }, 30000)) || { error: "fill timed out after 30 s" };
 const clean = (s) => String(s || "").replace(/https?:\/\/\S+|www\.\S+|\b[\w-]+\.(com|io|org|net|co|edu|ai)\b\S*/g, "<url>").replace(/[?&=;:{}"]/g, " ");
-r.error ? "ERROR " + clean(r.error) : JSON.stringify({
+return r.error ? "ERROR " + clean(r.error) : JSON.stringify({
   summary: clean(r.report.summary),
   resume: r.report.variant + " — " + clean(r.report.reason).slice(0, 140),
   left: r.report.unfilled.map((u) => (u.required ? "* " : "") + clean(u.q).slice(0, 110) + " [" + u.why + "]"),
@@ -30,3 +33,4 @@ r.error ? "ERROR " + clean(r.error) : JSON.stringify({
   review: r.report.review.map((v) => clean(v.q).slice(0, 60) + " = " + clean(v.value)),
   filled: r.report.filled.map((f) => clean(f.q).slice(0, 45) + " = " + clean(f.value).slice(0, 35)),
 });
+})();

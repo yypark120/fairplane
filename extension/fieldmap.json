@@ -13,12 +13,12 @@
     },
     {
       "id": "sms",
-      "re": "\\bsms\\b|text messag|whatsapp",
+      "re": "\\bsms\\b|text messag|whatsapp|marketing (communications?|e-?mails?|messages|materials|updates)|promotional (e-?mails?|communications?|messages)|receive (marketing|promotional)",
       "answer": "answers.sms_consent"
     },
     {
       "id": "sanctions",
-      "re": "sanction|export control|embargo|ofac|itar|ear\\b.*(control|regulat)|\\b(cuba|iran|north korea|syria)\\b",
+      "re": "sanction|export control|embargo|\\bofac\\b|\\bitar\\b|\\bear\\b.*(control|regulat)|\\b(cuba|iran|north korea|syria)\\b",
       "not": "citizen or national of the united states|lawful permanent resident|\\bu\\.?s\\.? person\\b",
       "answer": "answers.sanctions"
     },
@@ -65,7 +65,7 @@
     },
     {
       "id": "over18",
-      "re": "18 (years|or older)|at least 18|over (the age of )?18",
+      "re": "18 (years|or older)|at least 18|over (the age of )?18|18\\+|age of 18|18 or over|eighteen",
       "answer": "answers.over_18"
     },
     {
@@ -158,7 +158,7 @@
     },
     {
       "id": "heard",
-      "re": "how did you (hear|learn|find)|where did you (hear|find|learn)|how were you referred|^source\\b|referral source|application source",
+      "re": "how did you (first )?(hear|learn|find)|where did you (first )?(hear|find|learn)|how were you referred|^source\\b|referral source|application source",
       "answer": "answers.heard_about"
     },
     {
@@ -172,7 +172,8 @@
     {
       "id": "res_state",
       "re": "state (in which|where) you (currently )?(reside|live)|state of residence|(which|what) state (do you )?(currently )?(reside|live)|state you (currently )?(reside|live)",
-      "answer": "address.state"
+      "answer": "address.state",
+      "not": "\\bcity\\b"
     },
     {
       "id": "edu_start_mo",
@@ -265,12 +266,13 @@
     },
     {
       "id": "consent",
-      "re": "\\bi (agree|acknowledge|consent|certify|understand|confirm|accept|attest)|privacy|terms (and|&) conditions|terms of (use|service)|data (processing|protection)|\\bgdpr|\\bai (policy|use)|talent community|accurate (and complete|to the best)|candidate (privacy|data)|acknowledg",
+      "re": "\\bi (agree|acknowledge|consent|certify|understand|confirm|accept|attest)|privacy|terms (and|&) conditions|terms of (use|service)|data (processing|protection)|\\bgdpr|\\bai (policy|use)|talent community|accurate (and complete|to the best)|candidate (privacy|data)|acknowledg|brighthire|metaview|record (and|&) transcribe|recording (of )?(your |the )?interviews?",
       "answer": "answers.consent",
       "kinds": [
         "check",
         "choice"
-      ]
+      ],
+      "not": "arbitrat|marketing|promotional|newsletter"
     },
     {
       "id": "pref_name",
@@ -386,19 +388,37 @@
       ]
     },
     {
+      "id": "cur_employer",
+      "re": "(current|previous|most recent|present)( or (previous|current|most recent|past))? (employer|company)( name)?\\b",
+      "kinds": [
+        "text"
+      ],
+      "maxlen": 120,
+      "answer": "experience.0.company"
+    },
+    {
+      "id": "cur_title",
+      "re": "(current|previous|most recent|present)( or (previous|current|most recent|past))? (job )?(title|position|role)\\b",
+      "kinds": [
+        "text"
+      ],
+      "maxlen": 120,
+      "answer": "experience.0.title"
+    },
+    {
       "id": "city",
       "re": "\\bcity\\b|town",
       "answer": "address.city",
       "kinds": [
         "text"
       ],
-      "not": "location"
+      "not": "location|state"
     },
     {
       "id": "state",
       "re": "\\bstate\\b|province|region",
       "answer": "address.state",
-      "not": "united states|statement|country|government|federal|state law|state or local|state, or local"
+      "not": "united states|statement|country|government|federal|state law|state or local|state, or local|\\bcity (and|&|/|,) ?state|city/state"
     },
     {
       "id": "zip",
@@ -424,7 +444,7 @@
     },
     {
       "id": "location",
-      "re": "location|where (are you|do you) (currently )?(located|based|live|reside)|current (city|residence)|city,? state",
+      "re": "location|where (are you|do you) (currently )?(located|based|live|reside)|current (city|residence)|city,? state|city (and|&|/) state|city/state",
       "answer": "location",
       "compose": {
         "text": "location.text",

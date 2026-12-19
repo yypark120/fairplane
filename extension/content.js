@@ -381,6 +381,11 @@
     const shortest = (re) => list.filter((x) => re.test(x.n)).sort((a, b) => a.n.length - b.n.length)[0];
     for (const c of cands) { const o = shortest(new RegExp(`^${esc(c)}\\b`)); if (o) return o; }
     for (const c of cands) { if (c.length < 4) continue; const o = shortest(new RegExp(`\\b${esc(c)}\\b`)); if (o) return o; }
+    // A "No" answer to a list written as sentences: "I have never worked at Robinhood", "I have never served in the military".
+    if (cands.includes("no")) {
+      const neg = list.filter((x) => /^(no|none)\b|^i (have|had) never\b|^never\b|^i (am|do) not\b|^i don.?t\b|^i haven.?t\b/.test(x.n) && !/\b(wish|prefer|decline|disclose|answer|identify)\b/.test(x.n));
+      if (neg.length === 1) return neg[0];
+    }
     return null;
   }
 
@@ -695,11 +700,14 @@
       const classify = (t) => (COVER.test(t) ? "cover" : /transcript/.test(t) ? "transcript" : /resume|\bcv\b/.test(t) ? "resume" : null);
       // The site's resume input is the first element its selector matches (Jobvite's selector is just input[type=file]).
       // Not when that input is labeled for a transcript or cover letter (Handshake drops the resume input once one is attached).
-      const labeled = classify(own) || classify(around);
+      // Oracle Cloud names an upload only on its button ("Upload Cover Letter") next to a bare input.
+      let near = ""; for (let n = f.el.parentElement, i = 0; n && i < 4 && !near; n = n.parentElement, i++) near = norm(textOf(n)).slice(0, 160);
+      const tight = classify(own) || classify(norm(f.el.getAttribute("aria-label") || "")) || (near.length < 160 && classify(near));
+      const labeled = tight || classify(around);
       const primary = atsCfg.resume && f.el === files.map((x) => x.el).find((x) => x.matches(atsCfg.resume.split(",")[0]))
-        && !(labeled && labeled !== "resume" && !/resume|\bcv\b/.test(own + " " + around));
+        && !(tight && tight !== "resume") && !(labeled && labeled !== "resume" && !/resume|\bcv\b/.test(own + " " + around));
       if (atsCfg.ignore_files && !primary && rx(atsCfg.ignore_files).test(around)) { report.skipped.push({ q: "autofill-from-resume upload (ignored)" }); continue; }
-      let which = primary ? "resume" : classify(own) || classify(around) || (atsCfg.resume && f.el.matches(atsCfg.resume) && /attach|upload/.test(around) ? "resume" : null);
+      let which = primary ? "resume" : labeled || (atsCfg.resume && f.el.matches(atsCfg.resume) && /attach|upload/.test(around) ? "resume" : null);
       // One resume per form: a second upload that is "resume" only by the catch-all selector (Jobvite's
       // Additional Files) stays empty.
       if (which === "resume" && !primary && RESUME_DONE && !classify(own) && !classify(around)) { report.skipped.push({ q: "extra upload (left empty)" }); continue; }
@@ -1246,10 +1254,13 @@
       let bl = blocks(kind);
       // Plain education fields (no repeating section) are handled by the normal rules; only use the repeater
       // when entries exist or the page offers an explicit "Add education" button.
-      if (!bl.length && kind === "edu") { const b = addButton(kind); if (!b || !/educat|school|degree/i.test(textOf(b) + " " + (b.getAttribute("aria-label") || "") + " " + sectionTitle(b))) continue; }
+      // A section with no entries yet is only started from its own button: a work-experience pass on a form
+      // without that section must not press the Education "Add another" (it created a second, empty school).
+      const ownAdd = (b) => !!b && (kind === "edu" ? /educat|school|degree/i : /experience|employ|work history|\bpositions?\b/i).test(textOf(b) + " " + (b.getAttribute("aria-label") || "") + " " + sectionTitle(b));
+      if (!bl.length) { const b = addButton(kind); if (!ownAdd(b)) continue; }
       for (let i = 0; i < entries.length; i++) {
         if (i >= bl.length) {
-          const add = addButton(kind, bl[bl.length - 1]); if (!add) break;
+          const add = addButton(kind, bl[bl.length - 1]); if (!ownAdd(add)) break;
           add.click(); await waitQuiet(2000, 400, true);
           bl = blocks(kind); if (i >= bl.length) break;
         }
@@ -1688,6 +1699,9 @@
     thBtn.onclick = () => { THEME = { auto: "light", light: "dark", dark: "auto" }[THEME] || "auto"; showTh(); applyTheme(); try { chrome.storage.local.set({ theme: THEME }); } catch (e) {} };
     $(".mn").onclick = () => { wrap.classList.add("min"); $(".pill").focus(); };
     $(".pill").onclick = () => { wrap.classList.remove("min"); refresh(); };
+    // A run driven by a page script (Claude via ardia) reports back in its result, so the panel starts as the
+    // small pill and doesn't cover the page's own buttons (it blocked Submit on Stripe and Robinhood).
+    if (PAGE_DRIVEN) wrap.classList.add("min");
     $(".fa").onclick = async () => { const b = $(".fa"); b.disabled = true; b.textContent = "Filling…"; try { await guarded({ variant: report.variant }); } catch (e) { say("Fill failed: " + e, true); b.disabled = false; b.textContent = "Fill again"; } };
     $(".nx").onclick = () => { if (!nextField()) say("No empty fields left. Run “Check fields”."); };
     $(".un").onclick = () => { const n = undo(); say(n ? `Restored ${n} field${n > 1 ? "s" : ""}. Dropdown widgets and the resume stay as they are.` : "Nothing to undo."); refresh(); };

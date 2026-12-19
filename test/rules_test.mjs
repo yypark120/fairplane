@@ -33,6 +33,10 @@ const cases = [
   ["How did you hear about this job?", "heard"], ["Are you willing to relocate?", "relocate"], ["Are you currently and actively enrolled in an undergraduate or graduate degree program?", "enrolled"], ["Have you applied for a job with us before?", "prior_emp"],
   ["Are you able to work from our Boulder, CO, office location? If not, unfortunately you are ineligible for our program.", "onsite"],
   ["Start date month", "edu_start_mo"], ["End date year", "edu_end_yr"], ["What is your graduation date?", "grad_date"],
+  // Roblox (Greenhouse): full-time availability means after graduation, not the internship term. Was answered "Summer 2027".
+  ["When will you be available to work as a full-time, permanent employee? Full-time means working 40 hours a week.", "fulltime_start"],
+  ["When are you available to start full-time employment after graduation?", "fulltime_start"],
+  ["Are you available to work full-time (40 hours per week) during the internship?", null],
   ["What is your earliest available start date?", "start_date"], ["When would you be available if an offer was accepted?", "start_date"], ["GPA", "gpa"], ["School", "school"], ["Degree", "degree"],
   ["Discipline", "discipline"], ["Still Student?", "enrolled"],
   ["I would like to receive SMS text messages about my application", "sms"],

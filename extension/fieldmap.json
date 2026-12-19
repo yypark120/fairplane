@@ -199,6 +199,12 @@
       "maxlen": 40
     },
     {
+      "id": "fulltime_start",
+      "re": "(full[- ]?time|permanent)[^?]{0,40}\\b(employee|employment|role|position|job|hire)|\\bwhen\\b[^?]{0,80}\\b(permanent|after (you )?graduat)|post[- ]?graduation (start|availability)",
+      "not": "^(are|will|would|can|could|do|is) ",
+      "answer": "education.grad_text"
+    },
+    {
       "id": "grad_date",
       "re": "(expected |anticipated )?graduation( date)?|when (do|will) you graduate|graduation term",
       "answer": "education.grad",

@@ -3,7 +3,13 @@ name: Tests
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A new push to a pull request replaces the run still in progress.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:

@@ -19,6 +19,7 @@ const rule = (q, kind = "choice") => {
   }
   return null;
 };
+// GOOD TEST: the school, sanctions, export-control and full-time-start cases, and the Technical Program Manager route, each failed on a real bug.
 const cases = [
   ["Will you now or in the future require company sponsorship for a visa or work authorization to work in the country where this role is based?", "sponsorship"],
   ["Are you legally authorized to work in the United States?", "work_auth"],

@@ -218,6 +218,7 @@ try {
   const workdaySteps = [
   async () => {
     const { pg, errs, ok } = await wdPage(wdFix("my-information"));
+    // GOOD TEST: this and the first-name check caught a later change that stopped Workday forms being detected.
     check(ok, "workday: Fill form button appears");
     check(await val(pg, "input[id$='legalName--firstName']") === "Alex", "workday: fills the legal first name");
     check(await val(pg, "input[id$='phoneNumber--extension']") === "", "workday: leaves the phone extension empty");
@@ -246,11 +247,13 @@ try {
     const date = [await val(pg, "input[id$='dateSignedOn-dateSectionMonth-input']"), await val(pg, "input[id$='dateSignedOn-dateSectionDay-input']"), await val(pg, "input[id$='dateSignedOn-dateSectionYear-input']")].join("/");
     check(date === [String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0"), d.getFullYear()].join("/"), "workday: signs the self-identification form with today's date", date);
     const boxes = await pg.evaluate(() => [...document.querySelectorAll("input[type=checkbox][id$='-disabilityStatus']")].map((e) => (e.checked ? "x" : "-") + (e.labels[0] ? e.labels[0].textContent.trim().slice(0, 12) : "")));
+    // GOOD TEST: failed on a real bug (more than one box ticked).
     check(boxes.filter((b) => b.startsWith("x")).length === 1 && boxes.some((b) => /^xI do not wan/.test(b)), "workday: ticks only the matching box of a pick-one group", boxes.join(","));
     await pg.close();
   },
   // Next button: pressed when nothing required is left, never when it says Submit.
   ...[["Save and Continue", true], ["Submit", false]].map(([label, want]) => async () => {
+    // GOOD TEST: the Save and Continue check failed on a real bug.
     const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Information</h3><label for="fn">First Name*</label><input id="name--legalName--firstName" aria-required="true">
       <label for="ln">Last Name*</label><input id="name--legalName--lastName" aria-required="true">
       <label for="em">Email</label><input id="em" type="email"><button data-automation-id="pageFooterNextButton">${label}</button>
@@ -262,6 +265,7 @@ try {
     check(want ? pressed === 1 : pressed === 0 && /last step/i.test(await inPanel(pg, ".msg")), want ? "workday: presses Save and Continue once the step is filled" : "workday: never presses Submit", `pressed ${pressed}`);
     await pg.close();
   }),
+  // GOOD TEST: the check below failed until a page-triggered run stopped advancing the form.
   // A run started by a page script (Claude via ardia) fills the step but leaves Save and Continue to that caller.
   async () => {
     const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Information</h3><label for="fn">First Name*</label><input id="name--legalName--firstName" aria-required="true">

@@ -29,6 +29,10 @@ const errorsOf = (page) => {
   return errs;
 };
 const attached = (page, sel) => page.waitForSelector(sel, { state: "attached", timeout: 10000 }).then(() => true, () => false);
+// Poll until fn() is truthy; false on timeout, so the check after it reports the failure.
+const until = async (fn, ms = 10000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(100)) if (await fn()) return true; return false; };
+// Text of one element in the panel. The whole shadow root's textContent also holds the stylesheet.
+const inPanel = (page, sel) => page.evaluate((s) => document.getElementById("job-autofill-panel")?.shadowRoot?.querySelector(s)?.textContent || "", sel);
 const values = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("input, select")].map((e) => [e.name, e.type === "file" ? (e.files[0] || {}).name || "" : e.value])));
 
 async function mainBrowser() {
@@ -45,7 +49,7 @@ try {
   await page.goto(FORM_URL);
   check(await attached(page, "#job-autofill-pill"), "Fill form button appears on an application page");
   await page.locator("#job-autofill-pill .go").click();
-  await wait(1500);
+  await until(async () => /set up your profile/i.test(await page.evaluate(() => document.getElementById("job-autofill-pill")?.shadowRoot?.textContent || "")));
   const v0 = await values(page);
   check(!v0.first_name && !v0.email, "nothing is filled before setup", JSON.stringify(v0));
   check(await page.locator("#job-autofill-pill").count() === 1, "button stays when the fill can't run");
@@ -59,7 +63,6 @@ try {
   await attached(page, "#job-autofill-pill");
   await page.locator("#job-autofill-pill .go").click();
   check(await attached(page, "#job-autofill-panel"), "panel opens after Fill form");
-  await wait(800);
   const v = await values(page);
   const expect = { first_name: "Alex", last_name: "Example", email: "alex@example.com", phone: "(555) 010-0000", school: "Example University", auth: "Yes", sponsor: "No" };
   for (const [k, want] of Object.entries(expect)) check(v[k] === want, `fills ${k}`, `got ${JSON.stringify(v[k])}`);
@@ -94,16 +97,16 @@ try {
   await page.goto(FORM_URL);
   await attached(page, "#job-autofill-pill");
   await page.locator("#job-autofill-pill .go").click();
-  await attached(page, "#job-autofill-panel"); await wait(800);
-  const panel2 = await page.evaluate(() => document.getElementById("job-autofill-panel")?.shadowRoot?.textContent || "");
-  check(/already|applied|before/i.test(panel2), "warns before applying to the same job twice");
+  await attached(page, "#job-autofill-panel");
+  await until(async () => /already applied/i.test(await inPanel(page, ".dup:not([hidden])")));
+  check(/already applied/i.test(await inPanel(page, ".dup:not([hidden])")), "warns before applying to the same job twice", await inPanel(page, ".dup:not([hidden])"));
   await page.close();
 
   // 6. The extension pages load without errors and show the log.
   page = await b.context.newPage();
   errs = errorsOf(page);
   await page.goto(b.extUrl("apps.html"));
-  await wait(800);
+  await attached(page, "#appList .item");
   const list = await page.textContent("#appList");
   check(/Data Analyst Intern/.test(list), "Applications tab lists the application");
   check(!/lib-analytics/.test(list) && /Data analytics/.test(list), "log shows the resume's name, not its id");
@@ -116,10 +119,11 @@ try {
   check(errs.length === 0, "no errors in the toolbar menu", errs.join(" | "));
 
   // 7. Stages and results by resume.
-  await page.goto(b.extUrl("apps.html")); await wait(600);
+  await page.goto(b.extUrl("apps.html")); await attached(page, "#appList .item");
   check(await page.locator("#stats").isHidden(), "results table stays hidden until something is heard back");
   await page.locator("#appList .item").first().click();
-  await page.selectOption("#dStatus", "interview"); await wait(300);
+  await page.selectOption("#dStatus", "interview");
+  await until(async () => ((await storage(b.sw, "apps")).apps || [])[0]?.status === "interview" && await page.locator("#stats").isVisible());
   const st = ((await storage(b.sw, "apps")).apps || [])[0];
   check(st && st.status === "interview", "an application can be moved to Interview", st && st.status);
   check(await page.locator("#stats").isVisible(), "results table appears once an application moves forward");
@@ -140,7 +144,7 @@ try {
   await b.sw.evaluate(() => chrome.storage.local.clear());
   page.once("dialog", (d) => d.accept());
   await page.setInputFiles("#restoreFile", backupPath);
-  await page.waitForLoadState("load"); await wait(800);
+  await until(async () => ((await storage(b.sw, "apps")).apps || []).length === nApps);
   const after = await storage(b.sw, ["apps", "profileOverride", "resumeLib"]);
   check((after.apps || []).length === nApps && after.apps.some((a) => a.status === "interview") && after.profileOverride && (after.resumeLib || []).length === 2, "restore brings everything back");
   check(errs.length === 0, "no errors during stages, backup and restore", errs.join(" | "));
@@ -158,7 +162,7 @@ const b2 = await launch({ allSites: false });
 try {
   await seed(b2.sw, demoState());
   let page = await b2.context.newPage();
-  await page.goto(FORM_URL); await wait(2500);
+  await page.goto(FORM_URL); await wait(1000);
   check(await page.locator("#job-autofill-pill").count() === 0, "no button on other sites before access is granted");
   const state = await b2.sw.evaluate(() => chrome.scripting.getRegisteredContentScripts());
   check(state.length === 0, "no career-site script registered before access is granted");
@@ -177,13 +181,12 @@ try {
     if (!pill) { await page.close(); return; }
     await page.locator("#job-autofill-pill .go").click();
     check(await attached(page, "#job-autofill-panel"), `${ats}: panel opens`);
-    await wait(1200);
     const vals = await page.evaluate(() => [...document.querySelectorAll("input, textarea")].map((e) => (e.type === "file" ? (e.files[0] ? "FILE:" + e.files[0].name : "") : e.value)));
     check(vals.some((v) => /Alex/.test(v)), `${ats}: fills the name`);
     check(vals.includes("alex@example.com"), `${ats}: fills the email`);
     check(vals.some((v) => /^FILE:.*\.pdf$/i.test(v)), `${ats}: attaches a resume`);
     const panel = await page.evaluate(() => document.getElementById("job-autofill-panel")?.shadowRoot?.textContent || "");
-    check(new RegExp(ats, "i").test(panel), `${ats}: recognizes the job site`);
+    check(await inPanel(page, ".tag") === ats, `${ats}: recognizes the job site`, await inPanel(page, ".tag"));
     if (ats === "ashby") {
       // Yes/No answers are typeless <button>s: they must be answered, and the form must not submit.
       check(/Requesting visa sponsorship\?\s*No/.test(panel), "ashby: answers the Yes/No sponsorship question", panel.slice(0, 300));
@@ -207,7 +210,6 @@ try {
     if (!(await attached(pg, "#job-autofill-pill"))) return { pg, errs, ok: false };
     await pg.locator("#job-autofill-pill .go").click();
     await attached(pg, "#job-autofill-panel");
-    await wait(2500);
     return { pg, errs, ok: true };
   };
   const wdFix = (n) => readFileSync(join(ROOT, `test/fixtures/workday/${n}.html`), "utf8");
@@ -216,6 +218,7 @@ try {
   const workdaySteps = [
   async () => {
     const { pg, errs, ok } = await wdPage(wdFix("my-information"));
+    // GOOD TEST: this and the first-name check caught a later change that stopped Workday forms being detected.
     check(ok, "workday: Fill form button appears");
     check(await val(pg, "input[id$='legalName--firstName']") === "Alex", "workday: fills the legal first name");
     check(await val(pg, "input[id$='phoneNumber--extension']") === "", "workday: leaves the phone extension empty");
@@ -244,48 +247,53 @@ try {
     const date = [await val(pg, "input[id$='dateSignedOn-dateSectionMonth-input']"), await val(pg, "input[id$='dateSignedOn-dateSectionDay-input']"), await val(pg, "input[id$='dateSignedOn-dateSectionYear-input']")].join("/");
     check(date === [String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0"), d.getFullYear()].join("/"), "workday: signs the self-identification form with today's date", date);
     const boxes = await pg.evaluate(() => [...document.querySelectorAll("input[type=checkbox][id$='-disabilityStatus']")].map((e) => (e.checked ? "x" : "-") + (e.labels[0] ? e.labels[0].textContent.trim().slice(0, 12) : "")));
+    // GOOD TEST: failed on a real bug (more than one box ticked).
     check(boxes.filter((b) => b.startsWith("x")).length === 1 && boxes.some((b) => /^xI do not wan/.test(b)), "workday: ticks only the matching box of a pick-one group", boxes.join(","));
     await pg.close();
   },
   // Next button: pressed when nothing required is left, never when it says Submit.
   ...[["Save and Continue", true], ["Submit", false]].map(([label, want]) => async () => {
+    // GOOD TEST: the Save and Continue check failed on a real bug.
     const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Information</h3><label for="fn">First Name*</label><input id="name--legalName--firstName" aria-required="true">
       <label for="ln">Last Name*</label><input id="name--legalName--lastName" aria-required="true">
       <label for="em">Email</label><input id="em" type="email"><button data-automation-id="pageFooterNextButton">${label}</button>
       <script>document.querySelector("button").addEventListener("click", () => { document.body.dataset.pressed = (+document.body.dataset.pressed || 0) + 1; });</script></body></html>`;
     const { pg } = await wdPage(body);
-    await wait(2500);
+    // Wait for what auto-advance does next: press the button, or say it is leaving Submit alone.
+    await until(async () => (want ? await pg.evaluate(() => !!document.body.dataset.pressed) : /last step/i.test(await inPanel(pg, ".msg"))));
     const pressed = await pg.evaluate(() => +document.body.dataset.pressed || 0);
-    check(want ? pressed === 1 : pressed === 0, want ? "workday: presses Save and Continue once the step is filled" : "workday: never presses Submit", `pressed ${pressed}`);
+    check(want ? pressed === 1 : pressed === 0 && /last step/i.test(await inPanel(pg, ".msg")), want ? "workday: presses Save and Continue once the step is filled" : "workday: never presses Submit", `pressed ${pressed}`);
     await pg.close();
   }),
-  ];
-  await together(workdaySteps);
+  // GOOD TEST: the check below failed until a page-triggered run stopped advancing the form.
   // A run started by a page script (Claude via ardia) fills the step but leaves Save and Continue to that caller.
-  {
+  async () => {
     const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Information</h3><label for="fn">First Name*</label><input id="name--legalName--firstName" aria-required="true">
       <label for="ln">Last Name*</label><input id="name--legalName--lastName" aria-required="true">
       <label for="em">Email</label><input id="em" type="email"><button data-automation-id="pageFooterNextButton">Save and Continue</button>
       <script>document.querySelector("button").addEventListener("click", () => { document.body.dataset.pressed = (+document.body.dataset.pressed || 0) + 1; });</script></body></html>`;
     await seed(b2.sw, { pageTrigger: true });
-    await b2.context.unroute(WD).catch(() => {});
-    await b2.context.route(WD, (r) => r.fulfill({ contentType: "text/html", body }));
     const pg = await b2.context.newPage();
+    await pg.route(WD, (r) => r.fulfill({ contentType: "text/html", body }));
     await pg.goto(WD);
+    await attached(pg, "#job-autofill-pill");
     const res = await pg.evaluate(() => new Promise((done) => {
       const id = "t" + Date.now();
       addEventListener("message", (e) => { if (e.data && e.data.__jobAutofill === "result" && e.data.id === id) done(e.data.report ? "ok" : "error " + e.data.error); });
       setTimeout(() => done("timeout"), 15000);
       const go = () => postMessage({ __jobAutofill: "run", id, variant: "auto" }, "*");
-      setTimeout(go, 1500);
+      go();
     }));
-    await wait(5000);
+    // Nothing should happen, so there is no signal to wait for. Auto-advance would press about 1.5 s after the run.
+    await wait(3000);
     const pressed = await pg.evaluate(() => +document.body.dataset.pressed || 0);
     const first = await val(pg, "#name--legalName--firstName");
     check(res === "ok" && !!first && pressed === 0, "workday: a page-triggered run fills the step but doesn't press Save and Continue", `${res}, first=${first}, pressed ${pressed}`);
     await pg.close();
     await seed(b2.sw, { pageTrigger: false });
-  }
+  },
+  ];
+  await together(workdaySteps);
 } finally {
   await b2.close();
 }

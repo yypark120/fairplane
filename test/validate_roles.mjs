@@ -19,6 +19,7 @@ for (const f of roles.families || []) {
   if (kw.length < 6) warnings.push(`${where}: only ${kw.length} keywords (aim for 8 to 20)`);
   for (const k of kw) if (k !== k.toLowerCase()) errors.push(`${where}: keyword "${k}" must be lowercase`);
   if (new Set(kw).size !== kw.length) errors.push(`${where}: duplicate keywords`);
+  // GOOD TEST: the example titles caught "UX Research Intern" matching design and science.
   for (const t of f.examples || []) {
     const top = families(roles, t, "").slice(0, 2).map((x) => x.id);
     if (!top.includes(f.id)) errors.push(`${where}: example "${t}" classifies as [${top.join(", ") || "nothing"}]`);

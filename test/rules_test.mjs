@@ -19,6 +19,7 @@ const rule = (q, kind = "choice") => {
   }
   return null;
 };
+// GOOD TEST: the school, sanctions, export-control and full-time-start cases, and the Technical Program Manager route, each failed on a real bug.
 const cases = [
   ["Will you now or in the future require company sponsorship for a visa or work authorization to work in the country where this role is based?", "sponsorship"],
   ["Are you legally authorized to work in the United States?", "work_auth"],
@@ -46,7 +47,7 @@ const cases = [
   ["Are you currently in student (F-1) or Trainee (J1) status and/or have work authorization under CPT, OPT or STEM OPT?", "student_visa"],
   ["Are you currently subject to a non-compete, non-solicitation, employment agreement or any other obligation with another employer?", "noncompete"],
   ["Do you want to opt in to text messages about your application?", "sms"],
-  ["What's your citizenship / employment eligibility?", "citizen"], ["Are you legally authorized to work in the United States?", "work_auth"],
+  ["What's your citizenship / employment eligibility?", "citizen"],
   ["What year are you in school?", "year_school"],
   ["This internship requires in-person attendance at our San Francisco office at least three days per week. Are you able to meet this requirement?", "onsite"],
   ["Are you a previous Employee of PayPal or any of its subsidiaries?", "prior_emp"], ["Phone Device Type", "phone_type"],

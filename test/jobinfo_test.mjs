@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const TRACK = readFileSync(new URL("../extension/track.js", import.meta.url), "utf8");
 const day = (offset) => { const d = new Date(Date.now() + offset * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
+// GOOD TEST: the schema.org, Handshake and "passing mention of remote" cases failed on real parsing bugs.
 const CASES = [
   {
     name: "schema.org JobPosting",

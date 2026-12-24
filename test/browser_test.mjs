@@ -98,8 +98,8 @@ try {
   await attached(page, "#job-autofill-pill");
   await page.locator("#job-autofill-pill .go").click();
   await attached(page, "#job-autofill-panel");
-  await until(async () => /already applied/i.test(await inPanel(page, ".dup")));
-  check(/already applied/i.test(await inPanel(page, ".dup")), "warns before applying to the same job twice", await inPanel(page, ".dup"));
+  await until(async () => /already applied/i.test(await inPanel(page, ".dup:not([hidden])")));
+  check(/already applied/i.test(await inPanel(page, ".dup:not([hidden])")), "warns before applying to the same job twice", await inPanel(page, ".dup:not([hidden])"));
   await page.close();
 
   // 6. The extension pages load without errors and show the log.

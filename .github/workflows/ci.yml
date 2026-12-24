@@ -15,7 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --no-shell chromium
       - name: Rule and role checks
         run: npm test
       - name: Browser tests (extension loaded in headless Chromium)

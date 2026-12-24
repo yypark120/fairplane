@@ -51,7 +51,7 @@ jobs:
         if: steps.exists.outputs.found == 'false'
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           npm test
           npm run test:browser
 

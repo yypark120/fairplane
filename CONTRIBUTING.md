@@ -150,7 +150,7 @@ The browser test copies `extension/` without git-ignored files, so a local `prof
 
 When you capture a new fixture, strip scripts and styles, remove every input value, reset dropdown buttons to "Select One", and search the file for your own details before committing.
 
-GitHub runs all of these on every push and pull request.
+GitHub runs all of these on every pull request and every push to main.
 
 If you change how the panel or the extension pages look, run `npm run screenshots` to regenerate the README and store images.
 

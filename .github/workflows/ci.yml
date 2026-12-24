@@ -1,4 +1,4 @@
-# Runs the rule checks and the browser tests on every push and pull request.
+# Runs the rule checks and the browser tests on pull requests and pushes to main.
 name: Tests
 
 on:

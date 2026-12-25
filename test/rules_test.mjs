@@ -6,6 +6,7 @@ const rt = JSON.parse(fs.readFileSync(new URL("routing.json", dir)));
 const norm = (s) => s.replace(/\*/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 const rule = (q, kind = "choice") => {
   const n = norm(q);
+  if (kind !== "text" && new RegExp(fm.yours, "i").test(n)) return "YOURS";
   if (new RegExp(fm.skip, "i").test(n)) return "SKIP";
   const q1 = n.indexOf("?") > 15 ? n.slice(0, n.indexOf("?") + 1) : null;
   for (const t of q1 && q1.length < n.length ? [q1, n] : [n]) {
@@ -72,7 +73,15 @@ cases.push(
   ["Please review and acknowledge Roblox's Candidate Arbitration Agreement", null], // legal agreement: left to the applicant
   ["To ensure we can focus fully on our conversation, we use BrightHire to record and transcribe interviews. Do you consent?", "consent"],
 );
-const checkCases = [["I agree to receive marketing communications from Akamai", "sms"], ["I agree to the privacy policy", "consent"]];
+// Terms and "no AI was used" statements are never answered (KKR and Vanguard, 2026-12-24 and 12-25). AI notices still are.
+cases.push(
+  ["I confirm that my application materials and interview responses reflect my own work and were not generated, edited, or supplemented by AI tools (e.g., ChatGPT, Gemini, Claude, etc.).", "YOURS"],
+  ["Did you complete this application without the use of artificial intelligence?", "YOURS"],
+  ["Please confirm you have read and accept our Terms of Use", "YOURS"],
+  ["I acknowledge that AI may be used to review my application", "consent"],
+  ["Are you subject to a non-compete or any other terms and conditions that would restrict your employment?", "noncompete"],
+);
+const checkCases = [["Yes, I have read and consent to the terms and conditions*", "YOURS"], ["I agree to the Privacy Policy and Terms of Service", "YOURS"], ["I certify that the information in this application is accurate and complete", "consent"], ["I agree to receive marketing communications from Akamai", "sms"], ["I agree to the privacy policy", "consent"]];
 for (const [q, want] of checkCases) { const got = rule(q, "check"); if (got !== want) { fail++; console.log("FAIL(check)", want, "got", got, "|", q); } }
 textCases.push(
   ["If located in the US, in what city and state do you reside?", "location"],

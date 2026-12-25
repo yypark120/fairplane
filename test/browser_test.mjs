@@ -251,6 +251,69 @@ try {
     check(boxes.filter((b) => b.startsWith("x")).length === 1 && boxes.some((b) => /^xI do not wan/.test(b)), "workday: ticks only the matching box of a pick-one group", boxes.join(","));
     await pg.close();
   },
+  // Vanguard (2026-12-25): the list has no plain "Bachelor's Degree", so the shortest "Bachelor of ..." won and picked Music.
+  async () => {
+    const degrees = ["Bachelor of Music", "B.A. - Bachelor of Arts", "Bachelor of Business Administration", "B.S. - Bachelor of Science", "Bachelor of Commerce"];
+    const opts = (list) => "<option value=''>Select One</option>" + list.map((d) => `<option>${d}</option>`).join("");
+    const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Experience</h3><label for="em">Email</label><input id="em" type="email">
+      <label for="d1">Degree*</label><select id="d1">${opts(degrees)}</select>
+      <label for="d2">Highest degree</label><select id="d2">${opts(["Bachelor of Music", "Bachelor of Science in Nursing"])}</select>
+      <label for="src">How did you hear about us?*</label><select id="src">${opts(["LinkedIn", "Handshake", "Other"])}</select>
+      <input type="checkbox" id="tc"><label for="tc">Yes, I have read and consent to the terms and conditions*</label>
+      <input type="checkbox" id="pp"><label for="pp">I agree to the privacy policy</label></body></html>`;
+    const { pg } = await wdPage(body);
+    check(await val(pg, "#d1") === "B.S. - Bachelor of Science", "workday: picks the profile's own degree, not the shortest one", await val(pg, "#d1"));
+    check(await val(pg, "#d2") === "", "workday: leaves the degree blank when only other degrees are listed", await val(pg, "#d2"));
+    check(await val(pg, "#tc") === false, "workday: never ticks terms and conditions");
+    check(await val(pg, "#pp") === true, "workday: still ticks the privacy policy box");
+    check(/terms or AI statement/i.test(await panelText(pg)) || /terms and conditions/i.test(await panelText(pg)), "workday: lists the terms box as left for the user");
+    await pg.close();
+  },
+  // Workday's search-and-pick lists: results arrive after a delay, a lone result is selected by itself, and clicking
+  // a chosen option again removes it. The extension left field of study blank on Adobe, State Street and Samsung.
+  ...[
+    ["a lone result Workday selects itself", ["Management Information Science", "Nursing", "History"], "Management Information Science"],
+    ["one of several results", ["Library and Information Science", "Information Science", "Nursing"], "Information Science"],
+    ["a later choice when the first finds nothing", ["Data Science", "Nursing"], "Data Science"],
+    ["nothing when no choice is listed", ["Nursing", "Music", "Information Security"], ""],
+  ].map(([what, list, want]) => async () => {
+    const prompt = (id, label, opts) => `<div data-automation-id="formField-${id}"><label for="${id}">${label}</label><div class="chips"></div>
+      <input id="${id}" data-uxi-widget-type="selectinput" placeholder="Search" data-opts='${JSON.stringify(opts)}'></div>`;
+    const body = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Experience</h3><label for="em">Email</label><input id="em" type="email">
+      <h4>Education</h4><div role="group">${prompt("education-1--school", "School or University*", ["Example University", "Other University"])}
+      <label for="education-1--degree">Degree*</label><select id="education-1--degree"><option value="">Select One</option><option>Bachelors</option></select>
+      ${prompt("education-1--fieldOfStudy", "Field of Study", list)}</div>
+      <script>
+      for (const el of document.querySelectorAll("[data-opts]")) {
+        const all = JSON.parse(el.dataset.opts), chips = el.parentElement.querySelector(".chips"), has = (t) => [...chips.children].find((c) => c.dataset.t === t);
+        const single = /school/.test(el.id); // the school list takes one answer, and clicking it again keeps it
+        const toggle = (t) => { const c = has(t); if (c) return single ? undefined : c.remove(); if (single) chips.textContent = ""; const d = document.createElement("div"); d.dataset.automationId = "selectedItem"; d.dataset.t = t; d.textContent = t; const x = document.createElement("span"); x.dataset.automationId = "DELETE_charm"; x.addEventListener("click", () => d.remove()); d.append(x); chips.append(d); };
+        const close = () => document.querySelectorAll("[role=listbox]").forEach((l) => l.remove());
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") return close();
+          if (e.key !== "Enter") return;
+          const q = el.value.toLowerCase();
+          setTimeout(() => {
+            close(); el.value = "";
+            const hits = all.filter((t) => t.toLowerCase().includes(q));
+            const lb = document.createElement("div"); lb.setAttribute("role", "listbox"); lb.dataset.automationId = "activeListContainer";
+            for (const t of hits) { const o = document.createElement("div"); o.setAttribute("role", "option"); o.textContent = t; o.addEventListener("click", () => toggle(t)); lb.append(o); }
+            if (!hits.length) lb.textContent = "No Items.";
+            document.body.append(lb);
+            if (hits.length === 1 && !has(hits[0])) toggle(hits[0]);
+          }, 300);
+        });
+      }
+      </script></body></html>`;
+    const { pg, errs } = await wdPage(body);
+    await wait(what.startsWith("nothing") ? 6000 : 2500);
+    const chips = (id) => pg.evaluate((i) => [...document.getElementById(i).parentElement.querySelectorAll("[data-automation-id=selectedItem]")].map((c) => c.textContent).join("|"), id);
+    check(await chips("education-1--fieldOfStudy") === want, `workday field of study: ${what}`, await chips("education-1--fieldOfStudy"));
+    check(await chips("education-1--school") === "Example University", `workday school list: still picks the school (${what})`, await chips("education-1--school"));
+    if (!want) check(/Field of study: no matching option/.test(await panelText(pg)), "workday field of study: a blank one is listed for the user");
+    check(errs.length === 0, `workday field of study: no page errors (${what})`, errs.join(" | "));
+    await pg.close();
+  }),
   // Next button: pressed when nothing required is left, never when it says Submit.
   ...[["Save and Continue", true], ["Submit", false]].map(([label, want]) => async () => {
     // GOOD TEST: the Save and Continue check failed on a real bug.
@@ -290,6 +353,25 @@ try {
     const first = await val(pg, "#name--legalName--firstName");
     check(res === "ok" && !!first && pressed === 0, "workday: a page-triggered run fills the step but doesn't press Save and Continue", `${res}, first=${first}, pressed ${pressed}`);
     await pg.close();
+    // "How did you hear" takes the source the caller passes in; with no source and no profile answer it stays blank.
+    const state = demoState(); delete state.profileOverride.answers.heard_about;
+    await seed(b2.sw, { profileOverride: state.profileOverride, learned: [{ q: "How did you hear about us?", nq: "how did you hear about us?", kind: "choice", text: "Handshake" }] });
+    const form = `<!doctype html><html><body><h2>Intern - Example</h2><h3>My Information</h3><label for="name--legalName--firstName">First Name*</label><input id="name--legalName--firstName">
+      <label for="em">Email</label><input id="em" type="email"><label for="src">How did you hear about us?*</label><select id="src"><option value="">Select One</option><option>LinkedIn</option><option>Handshake</option></select></body></html>`;
+    await b2.context.unroute(WD).catch(() => {});
+    await b2.context.route(WD, (r) => r.fulfill({ contentType: "text/html", body: form }));
+    for (const [source, want] of [["LinkedIn", "LinkedIn"], [undefined, ""]]) {
+      const p2 = await b2.context.newPage();
+      await p2.goto(WD);
+      await p2.evaluate((source) => new Promise((done) => {
+        addEventListener("message", (e) => { if (e.data && e.data.__jobAutofill === "result" && e.data.id === "src") done(); });
+        setTimeout(done, 15000);
+        setTimeout(() => postMessage({ __jobAutofill: "run", id: "src", variant: "auto", source }, "*"), 1500);
+      }), source);
+      const got = await val(p2, "#src"), first = await val(p2, "#name--legalName--firstName");
+      check(first === "Alex" && got === want, source ? "uses the job source it is given" : "leaves the job source blank when nobody gives one", `first=${first}, source=${got}`);
+      await p2.close();
+    }
     await seed(b2.sw, { pageTrigger: false });
   },
   ];

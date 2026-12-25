@@ -1,6 +1,8 @@
 {
   "_note": "Label rules: the first rule whose `re` matches a field's question text (lowercased) wins, so specific rules come before general ones. `answer` is a path into profile.json. `kinds` limits a rule to text / choice / check fields. `ats` blocks add selector rules (CSS -> answer path) that win over label rules on that ATS. See README 'Adding an ATS'.",
   "skip": "password|captcha|recaptcha|hcaptcha|verification code|one-time|otp\\b|security question|cover letter|signature|ssn|social security|date of birth|birth ?date|salary|compensation|pay expectation|desired (pay|rate)|referred by|referr(er|al) name|who referred|employee id|^website|portfolio|twitter|^x\\b",
+  "_yours": "Choices and checkboxes matching this are always left to the applicant: website or service terms, and statements that no AI was used.",
+  "yours": "(?=.*\\b(agree|accept|consent|acknowledge|read|reviewed|certify|confirm|understand)\\b).*(terms (and|&|or) conditions|terms of (use|service)|user agreement)|^(the )?(terms (and|&) conditions|terms of (use|service))|(?=.*(\\bai\\b|artificial intelligence|chatgpt|\\bllms?\\b))(?=.*(\\b(not|never|without|refrain|prohibit\\w*|unassisted|free (of|from))\\b|\\bown (work|words)\\b|n['\u2019]t\\b))(?=.*(application|answers?|responses?|materials|resume|cover letter|essays?|interview|assessment|work)).*",
   "rules": [
     {
       "id": "if_yes_followup",

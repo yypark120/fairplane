@@ -4,12 +4,14 @@
 // Optional: paste the job title and the posting body (first ~3000 chars is plenty) so routing uses the
 // real posting instead of the form page, which on Greenhouse embeds carries almost no posting text.
 // (Remove any backtick or ${ from the pasted posting text.)
+// Optional: set SOURCE to where the job was found ("LinkedIn"); "How did you hear" is left for you without it.
 // Wrapped in an async function so it returns its report both from javascript_tool and from
 // `ardia browse eval "$(cat <this file>)"` (a bare last expression made ardia return null).
 (async () => {
 const VARIANT = "auto";
 const TITLE = "";
 const POSTING = ``;
+const SOURCE = "";
 // Fast check: is the extension's content script on this page? (answers a ping in well under 1 s)
 const ask = (msg, ms) => new Promise((res) => {
   const id = "ja" + Date.now() + Math.random();
@@ -23,7 +25,7 @@ if (!pong) { await new Promise((s) => setTimeout(s, 1500)); pong = await ask({ _
 const r = !pong
   ? { error: "Fairplane extension is not loaded on this page (no ping reply in 3 s). Load it once at chrome://extensions (Load unpacked: ~/Desktop/resume/autofill/extension) or use the Fast manual-fill method." }
   : !pong.hasForm ? { error: "extension loaded but no form found yet; wait 2 s and rerun" }
-  : (await ask({ __jobAutofill: "run", variant: VARIANT, title: TITLE || undefined, text: POSTING || undefined }, 30000)) || { error: "fill timed out after 30 s" };
+  : (await ask({ __jobAutofill: "run", variant: VARIANT, title: TITLE || undefined, text: POSTING || undefined, source: SOURCE || undefined }, 30000)) || { error: "fill timed out after 30 s" };
 const clean = (s) => String(s || "").replace(/https?:\/\/\S+|www\.\S+|\b[\w-]+\.(com|io|org|net|co|edu|ai)\b\S*/g, "<url>").replace(/[?&=;:{}"]/g, " ");
 return r.error ? "ERROR " + clean(r.error) : JSON.stringify({
   summary: clean(r.report.summary),

@@ -350,8 +350,21 @@
 
   // ---------- option matching ----------
   function nums(s) { return (s.match(/\d+(\.\d+)?/g) || []).map(Number); }
+  // "Bachelor of Music" is a different degree from "Bachelor of Science", not a longer way to say "Bachelor".
+  // An option that names its subject counts only when the profile names the same one; "Bachelor's Degree" always does.
+  const DEGREE_NAMED = /\b(bachelor|master|associate|doctor)s? (of|in) \S/;
+  function degreeFits(option, cands) {
+    if (!DEGREE_NAMED.test(option)) return true;
+    return cands.some((c) => {
+      if (!DEGREE_NAMED.test(c)) return false;
+      const at = option.search(new RegExp(`\\b${esc(c)}\\b`));
+      // "Bachelor of Science in Nursing" is not this Bachelor of Science.
+      return at >= 0 && !/^ in\b/.test(option.slice(at + c.length));
+    });
+  }
   function pickOption(opts, ans) {
-    const list = opts.map((o) => ({ ...o, n: norm(o.text) })).filter((o) => o.n && !/^(select|choose|--|please select|no answer$)/.test(o.n));
+    const wanted = (ans.choices || []).filter(Boolean).map(norm), isDegree = wanted.some((c) => /^(bachelor|master|associate|doctor)/.test(c));
+    const list = opts.map((o) => ({ ...o, n: norm(o.text) })).filter((o) => o.n && !/^(select|choose|--|please select|no answer$)/.test(o.n) && (!isDegree || degreeFits(o.n, wanted)));
     if (ans.numeric != null) {
       let v = ans.numeric, best = null, bestW = 1e9;
       // A GPA ending in .x9 rounds up to the next tenth: 3.79 counts as 3.8.
@@ -375,12 +388,14 @@
       for (const o of list) { if (!/^\d(\.\d+)?$/.test(o.n)) continue; const x = Math.abs(Number(o.n) - v); if (x < d) { near = o; d = x; } }
       if (near) return near;
     }
-    const cands = (ans.choices || []).filter(Boolean).map(norm);
+    const cands = wanted;
     for (const c of cands) { const o = list.find((x) => x.n === c); if (o) return o; }
     // Among partial matches take the shortest: "United States" should pick "United States of America", not "United States Minor Outlying Islands".
     const shortest = (re) => list.filter((x) => re.test(x.n)).sort((a, b) => a.n.length - b.n.length)[0];
-    for (const c of cands) { const o = shortest(new RegExp(`^${esc(c)}\\b`)); if (o) return o; }
-    for (const c of cands) { if (c.length < 4) continue; const o = shortest(new RegExp(`\\b${esc(c)}\\b`)); if (o) return o; }
+    // With ans.phrases, a one-word fallback ("Information") counts only on its own: it must not pick "Information Security".
+    const vague = (c) => ans.phrases && !c.includes(" ") && cands.some((x) => x.includes(" "));
+    for (const c of cands) { if (vague(c)) continue; const o = shortest(new RegExp(`^${esc(c)}\\b`)); if (o) return o; }
+    for (const c of cands) { if (c.length < 4 || vague(c)) continue; const o = shortest(new RegExp(`\\b${esc(c)}\\b`)); if (o) return o; }
     // A "No" answer to a list written as sentences: "I have never worked at Robinhood", "I have never served in the military".
     if (cands.includes("no")) {
       const neg = list.filter((x) => /^(no|none)\b|^i (have|had) never\b|^never\b|^i (am|do) not\b|^i don.?t\b|^i haven.?t\b/.test(x.n) && !/\b(wish|prefer|decline|disclose|answer|identify)\b/.test(x.n));
@@ -504,6 +519,7 @@
     return opts;
   }
   function comboValue(el) {
+    if (isPrompt(el)) return promptChips(el).map(textOf).join("; ");
     // react-widgets (Paylocity): the div itself is the combobox and shows its value inside.
     if (el.tagName === "DIV" && el.getAttribute("role") === "combobox") return textOf(el.querySelector(".rw-input, [class*=value]") || el).replace(/^--$/, "");
     const ctl = el.closest("[class*=control]") || el.closest("[class*=container]") || el.closest("[class*=select]");
@@ -512,7 +528,49 @@
     if (el.tagName === "BUTTON") return textOf(el);
     return el.value || "";
   }
+  // Workday's search-and-pick lists (school, field of study, "How did you hear"). The search box is always empty
+  // afterwards; the choice shows as a chip beside it, and clicking a chosen option again removes it.
+  const isPrompt = (el) => el.getAttribute("data-uxi-widget-type") === "selectinput";
+  const promptChips = (el) => { const box = el.closest("[data-automation-id^=formField]"); return box ? [...box.querySelectorAll("[data-automation-id=selectedItem]")] : []; };
+  async function fillPrompt(el, ans) {
+    const matches = (c) => !!pickOption([{ el: c, text: textOf(c) }], ans);
+    if (promptChips(el).some(matches)) return true;
+    const had = new Set(promptChips(el).map(textOf)), added = () => promptChips(el).filter((c) => !had.has(textOf(c)));
+    const sigOf = () => currentOptions(el).map((o) => o.text).join("|");
+    // One search can miss what the next finds: a list may offer "Information Science" but not "Information Systems".
+    const terms = [...new Set([ans.search, ...(ans.choices || []), ans.text].filter(Boolean))].slice(0, 6);
+    for (const term of terms) {
+      focusIn(el);
+      const stale = sigOf();
+      setNative(el, term); key(el, "Enter", 13); // Workday's prompt search; does not submit
+      // Workday selects a lone result by itself, so watch for a new chip as well as for new results.
+      let opts = [], sig = "", since = 0;
+      for (const t0 = performance.now(); performance.now() - t0 < 2500 && !added().length; await sleep(40)) {
+        const now = sigOf();
+        if (now !== sig) { sig = now; since = performance.now(); continue; }
+        if (now && performance.now() - since > 200 && (now !== stale || performance.now() - t0 > 1000)) { await sleep(120); opts = currentOptions(el); break; }
+      }
+      const auto = added();
+      if (auto.length) {
+        if (auto.some(matches)) { commit(el); return true; }
+        for (const c of auto) { const x = c.querySelector("[data-automation-id=DELETE_charm]"); if (x) realClick(x); }
+        await waitFor(() => !added().length, 800);
+        continue;
+      }
+      const m = opts.length ? pickOption(opts, ans) : null;
+      if (m) {
+        m.el.scrollIntoView({ block: "nearest" }); realClick(m.el);
+        const ok = await waitFor(() => added().some(matches), 1500);
+        commit(el);
+        return !!ok;
+      }
+    }
+    if (el.value) setNative(el, "");
+    key(el, "Escape", 27); commit(el);
+    return false;
+  }
   async function fillCombo(el, ans, retry = true) {
+    if (isPrompt(el)) return fillPrompt(el, ans);
     const cur = comboValue(el);
     if (cur && pickOption([{ el, text: cur }], ans)) return true;
     if (el.tagName === "BUTTON" || el.getAttribute("role") === "combobox" && el.tagName !== "INPUT") {
@@ -530,7 +588,7 @@
       const term = ans.search || (ans.choices && ans.choices[0]) || ans.text;
       if (term) {
         setNative(el, term);
-        if (el.getAttribute("data-automation-id") === "searchBox" || el.getAttribute("data-uxi-widget-type") === "selectinput") key(el, "Enter", 13); // Workday prompt search; does not submit
+        if (el.getAttribute("data-automation-id") === "searchBox") key(el, "Enter", 13); // Workday prompt search; does not submit
         opts = await waitOptions(el, 2500);
         m = opts.length ? pickOption(opts, ans) : null;
         // The first search term can filter out the right option ("I am not a protected veteran" hides
@@ -620,6 +678,7 @@
         if (tag === "INPUT" || !el.querySelector("input")) fields.push({ kind: "choice", sub: "combo", el });
         continue;
       }
+      if (isPrompt(el)) { fields.push({ kind: "choice", sub: "combo", el }); continue; }
       if (tag === "TEXTAREA" || tag === "INPUT") fields.push({ kind: "text", el });
     }
     const optLabel = (r) => textOf(r.closest("label")) || (r.id && textOf(document.querySelector(`label[for="${CSS.escape(r.id)}"]`))) || r.getAttribute("aria-label") || r.value;
@@ -747,7 +806,16 @@
         const part = f.kind === "text" ? datePart(el) : null;
         if (part) { if (PART_DONE.has(el)) continue; const q = splitDateQuestion(el); if (q) rawQ = q; }
         if (/cover\s*letter|letter of (interest|intent|motivation)|motivation(al)? letter/i.test(rawQ) && f.kind === "text") { coverField(el, "text", rawQ); miss(f, rawQ, "manual (cover letter)", el); continue; }
+        // Terms of use and "I didn't use AI" statements commit the applicant to something: never answered here, not
+        // even from a saved answer.
+        if (f.kind !== "text" && fm.yours && rx(fm.yours).test(norm(rawQ))) { miss(f, rawQ, "terms or AI statement (yours)", el); continue; }
         let m = matchRule(fm, profile, rawQ, f.kind, el, ats, company);
+        // Where the applicant found the job changes every time, so a saved answer from another job is never reused.
+        // A caller that knows the source (run_fill.js SOURCE) passes it in.
+        if (m && m.rule && m.rule.id === "heard") {
+          if (opts.source) m = { ...m, ans: { text: opts.source, choices: [opts.source] } };
+          else if (!m.ans) { miss(f, rawQ, "how you heard (yours)", el); continue; }
+        }
         if (m && m.skip) { report.skipped.push({ q: rawQ.slice(0, 90) }); continue; }
         const isEssay = f.kind === "text" && (el.tagName === "TEXTAREA" || norm(rawQ).length > 60);
         if (isEssay && (!m || !m.ans || (m.rule && !["outside", "relatives", "if_yes_followup", "heard"].includes(m.rule.id)))) {
@@ -1228,10 +1296,11 @@
       const v = entry[key];
       if (key === "current") { if (el.type === "checkbox") { curBox = el; fillCheck(el, !!entry.current); n++; } continue; }
       if (v == null || v === "") continue;
-      const ans = { text: String(v), choices: entry[key + "_choices"] || [String(v)] };
+      const ans = { text: String(v), choices: entry[key + "_choices"] || [String(v)], phrases: key === "field" };
       const sub = el.tagName === "SELECT" ? "select" : el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") || el.getAttribute("data-uxi-widget-type") === "selectinput" ? "combo" : "text";
       const ok = sub === "select" ? fillSelect(el, ans) : sub === "combo" ? await fillCombo(el, ans) : await fillText(el, ans);
       if (ok) n++;
+      else if (kind === "edu" && ["school", "degree", "field"].includes(key)) DATE_GAPS.push(`${key === "field" ? "Field of study" : key === "degree" ? "Degree" : "School"}: no matching option`);
     }
     if (await setDate(dates.start, "start", entry.start)) n++;
     if (!entry.current) {
@@ -1919,7 +1988,7 @@
     if (d.__jobAutofill === "run") {
       if (!hasForm()) { if (window === top) relayToFrames(d, reply); return; }
       PAGE_DRIVEN = true;
-      guarded({ variant: d.variant, title: d.title, text: d.text }).then((r) => reply({ report: r }), (err) => reply({ error: String(err) + ' ' + (err && err.stack || '').slice(0, 400) }));
+      guarded({ variant: d.variant, title: d.title, text: d.text, source: d.source }).then((r) => reply({ report: r }), (err) => reply({ error: String(err) + ' ' + (err && err.stack || '').slice(0, 400) }));
     }
   }
   window.__jobAutofill = { run: guarded, verify, handlePage: onPageMessage, reattach, next: nextField, undo, launcher: toggleLauncher, version: VERSION };
